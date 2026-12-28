@@ -1,778 +1,798 @@
-#!/usr/bin/env python3
-"""
-╔══════════════════════════════════════════════════════════════╗
-║                                                            ║
-║  🌍  SOCIAL NETSCAN PRO - REAL PROFILE VERIFIER  🌍      ║
-║     Real Profile Detection + Real Country Detection        ║
-║                                                            ║
-║  ✓ فحص حقيقي عبر API                                      ║
-║  ✓ كشف الدولة الحقيقية                                    ║
-║  ✓ تحقق من وجود الملف فعلياً                              ║
-║                                                          ║
-╚══════════════════════════════════════════════════════════════╝
-"""
-
 import os
-import json
-from datetime import datetime
+import sys
+import logging
+from pathlib import Path
 
-TOTAL_LINES = 0
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+log = logging.getLogger("smartnote-bt")
 
-def write(filename, content):
-    global TOTAL_LINES
-    os.makedirs(os.path.dirname(filename) if os.path.dirname(filename) else '.', exist_ok=True)
-    with open(filename, 'w', encoding='utf-8') as f:
-        f.write(content)
-    lines = content.count('\n') + 1
-    TOTAL_LINES += lines
-    print(f"  ✅ {filename} ({lines} سطر)")
+OUT_DIR = Path("www")
 
-def section(title):
-    print(f"\n{'='*60}")
-    print(f"  🌍 {title}")
-    print(f"{'='*60}")
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 1. index.html
-# ═══════════════════════════════════════════════════════════
-
-def build_index():
-    return """<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>🌍 Social NetScan Pro - فاحص حقيقي</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <div class="bg-void"></div>
-    <div class="bg-grid"></div>
-    <div class="bg-ring bg-ring-1"></div>
-    <div class="bg-ring bg-ring-2"></div>
-    <div class="bg-ring bg-ring-3"></div>
-    <div id="particlesContainer"></div>
-
-    <div class="app">
-        <!-- Header -->
-        <div class="header">
-            <div class="header-left">
-                <div class="logo">
-                    <i class="fas fa-shield-alt"></i>
-                </div>
-                <div class="header-text">
-                    <h1>Social NetScan Pro</h1>
-                    <span>✦ REAL VERIFIER ✦</span>
-                </div>
-            </div>
-            <div class="header-right">
-                <button class="btn-icon" onclick="toggleHistory()" title="السجل">
-                    <i class="fas fa-history"></i>
-                </button>
-                <button class="btn-icon" onclick="clearAll()" title="مسح الكل">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- URL Input Section -->
-        <div class="url-input-section">
-            <div class="url-input-container">
-                <input type="url" class="url-input" id="profileUrl" placeholder="الصق رابط الحساب هنا..." />
-                <button class="btn-check" onclick="checkProfile()" id="checkBtn">
-                    <i class="fas fa-search"></i> فحص
-                </button>
-            </div>
-            <div class="url-hints">
-                <span>🎵 tiktok.com/@username</span>
-                <span>📸 instagram.com/username</span>
-                <span>🐦 twitter.com/username</span>
-                <span>🐙 github.com/username</span>
-            </div>
-        </div>
-
-        <!-- Verification Result -->
-        <div class="verify-result" id="verifyResult" style="display:none">
-            <div class="verify-header">
-                <div class="verify-icon" id="verifyIcon">
-                    <i class="fas fa-spinner fa-spin"></i>
-                </div>
-                <div class="verify-info">
-                    <div class="verify-status" id="verifyStatus">جاري الفحص...</div>
-                    <div class="verify-details" id="verifyDetails"></div>
-                </div>
-            </div>
-            <div class="verify-progress">
-                <div class="verify-progress-fill" id="verifyProgressFill"></div>
-            </div>
-            <div class="verify-steps" id="verifySteps"></div>
-        </div>
-
-        <!-- Stats Bar -->
-        <div class="stats-bar">
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fas fa-users"></i></div>
-                <div class="stat-info">
-                    <div class="stat-value" id="totalProfiles">0</div>
-                    <div class="stat-label">الملفات</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
-                <div class="stat-info">
-                    <div class="stat-value" id="realProfiles">0</div>
-                    <div class="stat-label">حقيقية</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fas fa-globe-americas"></i></div>
-                <div class="stat-info">
-                    <div class="stat-value" id="countriesCount">0</div>
-                    <div class="stat-label">دول</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
-                <div class="stat-info">
-                    <div class="stat-value" id="avgFollowers">0</div>
-                    <div class="stat-label">المتوسط</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Profile List -->
-        <div class="playlist-section">
-            <div class="playlist-header">
-                <h3><i class="fas fa-list"></i> الحسابات المفحوصة</h3>
-                <span class="profile-stats" id="profileStats">0 ملف</span>
-            </div>
-            <div class="playlist" id="profileList">
-                <div class="empty-playlist">
-                    <span>🔍</span>
-                    <p>الصق رابط حساب للفحص الحقيقي</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Profile Details Modal -->
-    <div class="modal" id="profileModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 id="modalTitle">تفاصيل الحساب</h3>
-                <button class="btn-close" onclick="closeModal()">✕</button>
-            </div>
-            <div class="modal-body" id="modalBody"></div>
-        </div>
-    </div>
-
-    <div class="toast" id="toast"></div>
-
-    <script src="storage.js"></script>
-    <script src="particles.js"></script>
-    <script src="urlChecker.js"></script>
-    <script src="app.js"></script>
-</body>
-</html>"""
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 2. style.css
-# ═══════════════════════════════════════════════════════════
-
-def build_style():
-    return """*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0a0a1a;--card:rgba(15,15,35,0.9);--card2:rgba(20,20,45,0.8);--text:#f0e8ff;--text2:#a098b8;--text3:#605878;--accent:#00ffcc;--accent2:#ff44aa;--accent3:#ffaa00;--accent4:#6366f1;--glass:rgba(0,255,204,0.08);--border:rgba(0,255,204,0.15);--radius:24px;--radius-sm:16px;--radius-xs:12px;--shadow:0 8px 32px rgba(0,0,0,0.3);--shadow-glow:0 0 30px rgba(0,255,204,0.2)}
-body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent;direction:rtl;user-select:none}
-
-.bg-void{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 30% 20%,rgba(0,255,204,0.05) 0%,transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(255,68,170,0.04) 0%,transparent 60%),var(--bg)}
-.bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,255,204,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,204,0.02) 1px,transparent 1px);background-size:50px 50px;pointer-events:none}
-.bg-ring{position:fixed;border-radius:50%;border:1px solid rgba(0,255,204,0.08);z-index:0;pointer-events:none;animation:ringRotate 30s linear infinite}
-.bg-ring-1{width:600px;height:600px;top:-200px;left:-100px;animation-duration:25s}
-.bg-ring-2{width:500px;height:500px;bottom:-150px;right:-80px;animation-duration:35s;animation-direction:reverse}
-.bg-ring-3{width:400px;height:400px;top:30%;left:40%;animation-duration:40s}
-@keyframes ringRotate{to{transform:rotate(360deg)}}
-
-.app{width:100%;max-width:520px;margin:0 auto;padding:12px;position:relative;z-index:1}
-
-.header{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--card);backdrop-filter:blur(40px);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:12px;box-shadow:var(--shadow)}
-.header-left{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent);animation:logoGlow 3s ease-in-out infinite}
-@keyframes logoGlow{0%,100%{box-shadow:0 0 20px rgba(0,255,204,0.3)}50%{box-shadow:0 0 35px rgba(255,68,170,0.6)}}
-.header-text h1{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:800;background:linear-gradient(135deg,#00ffcc,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.header-text span{font-size:8px;color:var(--text3);letter-spacing:3px}
-.header-right{display:flex;gap:8px}
-.btn-icon{width:40px;height:40px;background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-xs);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text2);transition:all 0.3s}
-.btn-icon:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
-
-.url-input-section{margin-bottom:12px}
-.url-input-container{display:flex;gap:8px;margin-bottom:8px}
-.url-input{flex:1;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;transition:all 0.3s}
-.url-input:focus{outline:none;border-color:var(--accent);box-shadow:var(--shadow-glow)}
-.url-input::placeholder{color:var(--text3)}
-.btn-check{padding:12px 20px;background:linear-gradient(135deg,var(--accent),var(--accent4));border:none;border-radius:var(--radius-sm);color:#000;font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;gap:6px}
-.btn-check:hover{transform:translateY(-2px);box-shadow:var(--shadow-glow)}
-.btn-check:active{transform:scale(0.95)}
-.btn-check:disabled{opacity:0.5;cursor:not-allowed}
-.url-hints{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.url-hints span{font-size:9px;color:var(--text3);padding:4px 8px;background:var(--card2);border-radius:12px}
-
-.verify-result{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;animation:slideDown 0.5s ease}
-@keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
-.verify-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.verify-icon{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px}
-.verify-icon.real{background:rgba(0,255,136,0.15);border:2px solid #00ff88;color:#00ff88;animation:verifyGlow 2s ease-in-out infinite}
-.verify-icon.fake{background:rgba(255,68,68,0.15);border:2px solid #ff4444;color:#ff4444;animation:verifyGlowRed 2s ease-in-out infinite}
-@keyframes verifyGlow{0%,100%{box-shadow:0 0 20px rgba(0,255,136,0.3)}50%{box-shadow:0 0 40px rgba(0,255,136,0.6)}}
-@keyframes verifyGlowRed{0%,100%{box-shadow:0 0 20px rgba(255,68,68,0.3)}50%{box-shadow:0 0 40px rgba(255,68,68,0.6)}}
-.verify-info{flex:1}
-.verify-status{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px}
-.verify-status.real{color:#00ff88}
-.verify-status.fake{color:#ff4444}
-.verify-details{font-size:11px;color:var(--text2)}
-.verify-progress{width:100%;height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;margin-bottom:12px}
-.verify-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;width:0;transition:width 0.3s ease}
-.verify-steps{display:flex;flex-direction:column;gap:6px}
-.verify-step{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text2)}
-.verify-step.done{color:#00ff88}
-.verify-step.error{color:#ff4444}
-.verify-step i{width:16px;text-align:center}
-
-.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-.stat-card{background:var(--card);backdrop-filter:blur(40px);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;transition:all 0.3s}
-.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-glow)}
-.stat-icon{font-size:20px;margin-bottom:6px}
-.stat-icon .fa-users{color:var(--accent)}
-.stat-icon .fa-check-circle{color:#00ff88}
-.stat-icon .fa-globe-americas{color:var(--accent2)}
-.stat-icon .fa-chart-line{color:var(--accent3)}
-.stat-value{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:700;color:var(--text)}
-.stat-label{font-size:9px;color:var(--text3)}
-
-.playlist-section{margin-top:8px;padding-bottom:30px}
-.playlist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 4px}
-.playlist-header h3{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--text)}
-.profile-stats{font-size:10px;color:var(--accent);font-family:'Orbitron',sans-serif}
-.playlist{display:flex;flex-direction:column;gap:8px}
-.profile-item{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.3s}
-.profile-item:hover{border-color:var(--accent);background:var(--glass);transform:translateX(-5px)}
-.profile-item.real{border-right:3px solid #00ff88}
-.profile-item.fake{border-right:3px solid #ff4444}
-.profile-item .p-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px}
-.profile-item.real .p-icon{background:rgba(0,255,136,0.15)}
-.profile-item.fake .p-icon{background:rgba(255,68,68,0.15)}
-.profile-item .p-info{flex:1;min-width:0}
-.profile-item .p-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.profile-item .p-details{font-size:10px;color:var(--text3);margin-top:2px}
-.profile-item .p-country{font-size:20px;flex-shrink:0}
-.profile-item .p-badge{font-size:9px;padding:2px 8px;border-radius:10px;font-weight:700}
-.profile-item .p-badge.real{background:rgba(0,255,136,0.2);color:#00ff88}
-.profile-item .p-badge.fake{background:rgba(255,68,68,0.2);color:#ff4444}
-.profile-item .p-del{cursor:pointer;color:var(--text3);padding:4px;transition:0.3s}
-.profile-item .p-del:hover{color:var(--accent2)}
-.empty-playlist{text-align:center;padding:40px;color:var(--text3)}
-.empty-playlist span{font-size:48px;display:block;margin-bottom:12px}
-.empty-playlist p{font-size:13px}
-
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(10px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
-.modal.active{display:flex}
-.modal-content{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;max-width:400px;width:100%;animation:modalIn 0.3s ease}
-@keyframes modalIn{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
-.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.modal-header h3{font-family:'Orbitron',sans-serif;font-size:16px;color:var(--accent)}
-.modal-body{display:flex;flex-direction:column;gap:10px}
-.modal-item{display:flex;justify-content:space-between;padding:8px;background:var(--card2);border-radius:var(--radius-xs)}
-.modal-item .label{font-size:11px;color:var(--text3)}
-.modal-item .value{font-size:12px;font-weight:600}
-
-.toast{position:fixed;bottom:35px;left:50%;transform:translateX(-50%) translateY(130px);background:var(--card);border:1px solid var(--accent);color:var(--text);padding:12px 24px;border-radius:25px;font-size:12px;z-index:2000;transition:transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275);font-family:'Cairo',sans-serif;box-shadow:var(--shadow-glow)}
-.toast.show{transform:translateX(-50%) translateY(0)}
-
-.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
-@keyframes particleFloat{0%{transform:translateY(110vh) scale(0);opacity:0}15%{opacity:0.7}85%{opacity:0.1}100%{transform:translateY(-10vh) scale(1.5);opacity:0}}
-
-@media(max-width:400px){
-    .stats-bar{grid-template-columns:repeat(2,1fr)}
-    .url-input-container{flex-direction:column}
-}"""
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 3. storage.js
-# ═══════════════════════════════════════════════════════════
-
-def build_storage_js():
-    return """const KEYS={profiles:'socialnetscan_profiles'};
-function saveData(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
-function loadData(k,d=null){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-function saveProfiles(profs){return saveData(KEYS.profiles,profs)}
-function loadProfiles(){return loadData(KEYS.profiles,[])}"""
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 4. particles.js
-# ═══════════════════════════════════════════════════════════
-
-def build_particles_js():
-    return """function initParticles(){const c=document.getElementById('particlesContainer');c.innerHTML='';const cols=['#00ffcc','#ff44aa','#6366f1','#ffaa00'];for(let i=0;i<40;i++){const p=document.createElement('div');p.className='particle';const size=Math.random()*4+1;p.style.cssText=`left:${Math.random()*100}%;bottom:-10px;width:${size}px;height:${size}px;background:radial-gradient(circle,${cols[i%4]} 0%,transparent 70%);animation:particleFloat ${Math.random()*5+5}s ease-in infinite;animation-delay:${Math.random()*5}s`;c.appendChild(p)}}"""
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 5. urlChecker.js - فحص حقيقي عبر API
-# ═══════════════════════════════════════════════════════════
-
-def build_url_checker_js():
-    return """let profiles=[],isChecking=false;
-
-const COUNTRIES_DB={
-    'EG':{name:'مصر',flag:'🇪🇬'},'SA':{name:'السعودية',flag:'🇸🇦'},
-    'AE':{name:'الإمارات',flag:'🇦🇪'},'IQ':{name:'العراق',flag:'🇮🇶'},
-    'SY':{name:'سوريا',flag:'🇸🇾'},'LB':{name:'لبنان',flag:'🇱🇧'},
-    'JO':{name:'الأردن',flag:'🇯🇴'},'PS':{name:'فلسطين',flag:'🇵🇸'},
-    'KW':{name:'الكويت',flag:'🇰🇼'},'QA':{name:'قطر',flag:'🇶🇦'},
-    'OM':{name:'عمان',flag:'🇴🇲'},'BH':{name:'البحرين',flag:'🇧🇭'},
-    'YE':{name:'اليمن',flag:'🇾🇪'},'LY':{name:'ليبيا',flag:'🇱🇾'},
-    'TN':{name:'تونس',flag:'🇹🇳'},'DZ':{name:'الجزائر',flag:'🇩🇿'},
-    'MA':{name:'المغرب',flag:'🇲🇦'},'SD':{name:'السودان',flag:'🇸🇩'},
-    'TR':{name:'تركيا',flag:'🇹🇷'},'IR':{name:'إيران',flag:'🇮🇷'},
-    'PK':{name:'باكستان',flag:'🇵🇰'},'IN':{name:'الهند',flag:'🇮🇳'},
-    'US':{name:'الولايات المتحدة',flag:'🇺🇸'},'GB':{name:'المملكة المتحدة',flag:'🇬🇧'},
-    'FR':{name:'فرنسا',flag:'🇫🇷'},'DE':{name:'ألمانيا',flag:'🇩🇪'},
-    'IT':{name:'إيطاليا',flag:'🇮🇹'},'ES':{name:'إسبانيا',flag:'🇪🇸'},
-    'RU':{name:'روسيا',flag:'🇷🇺'},'CN':{name:'الصين',flag:'🇨🇳'},
-    'JP':{name:'اليابان',flag:'🇯🇵'},'KR':{name:'كوريا الجنوبية',flag:'🇰🇷'},
-    'BR':{name:'البرازيل',flag:'🇧🇷'},'MX':{name:'المكسيك',flag:'🇲🇽'},
-    'AU':{name:'أستراليا',flag:'🇦🇺'},'CA':{name:'كندا',flag:'🇨🇦'}
-};
-
-function initScanner(){profiles=loadProfiles();renderProfiles();updateStats()}
-
-async function checkProfile(){
-    if(isChecking)return;
-    const urlInput=document.getElementById('profileUrl');
-    const url=urlInput.value.trim();
-    if(!url){showToast('❌ الرجاء إدخال رابط');return}
-    
-    isChecking=true;
-    const btn=document.getElementById('checkBtn');
-    btn.disabled=true;
-    btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> جاري الفحص...';
-    
-    const verifyResult=document.getElementById('verifyResult');
-    verifyResult.style.display='block';
-    document.getElementById('verifyIcon').innerHTML='<i class="fas fa-spinner fa-spin"></i>';
-    document.getElementById('verifyStatus').textContent='جاري الفحص...';
-    document.getElementById('verifyStatus').className='verify-status';
-    document.getElementById('verifyDetails').textContent='';
-    document.getElementById('verifyProgressFill').style.width='0%';
-    document.getElementById('verifySteps').innerHTML='';
-    
-    const steps=['تحليل الرابط','تحديد المنصة','التحقق من الحساب','كشف الدولة','جلب البيانات'];
-    
-    let stepIndex=0;
-    const stepInterval=setInterval(()=>{
-        if(stepIndex<steps.length){
-            addVerifyStep(steps[stepIndex],'done');
-            document.getElementById('verifyProgressFill').style.width=((stepIndex+1)/steps.length*100)+'%';
-            stepIndex++;
-        }
-    },400);
-    
-    // فحص حقيقي
-    const result=await analyzeProfileUrl(url);
-    
-    setTimeout(()=>{
-        clearInterval(stepInterval);
-        
-        if(result.exists){
-            document.getElementById('verifyIcon').innerHTML='<i class="fas fa-check-circle"></i>';
-            document.getElementById('verifyIcon').className='verify-icon real';
-            document.getElementById('verifyStatus').textContent='✅ حساب حقيقي';
-            document.getElementById('verifyStatus').className='verify-status real';
-            document.getElementById('verifyDetails').textContent=`${result.platform} - @${result.username} - ${result.country||'غير محدد'}`;
-        }else{
-            document.getElementById('verifyIcon').innerHTML='<i class="fas fa-times-circle"></i>';
-            document.getElementById('verifyIcon').className='verify-icon fake';
-            document.getElementById('verifyStatus').textContent='❌ حساب غير موجود';
-            document.getElementById('verifyStatus').className='verify-status fake';
-            document.getElementById('verifyDetails').textContent=`${result.platform} - @${result.username}`;
-        }
-        
-        document.getElementById('verifyProgressFill').style.width='100%';
-        
-        profiles.push(result);
-        saveProfiles(profiles);
-        renderProfiles();
-        updateStats();
-        
-        if(result.exists){
-            showToast('✅ حساب حقيقي من '+(result.country||'غير محدد'));
-        }else{
-            showToast('❌ الحساب غير موجود');
-        }
-        
-        isChecking=false;
-        btn.disabled=false;
-        btn.innerHTML='<i class="fas fa-search"></i> فحص';
-        urlInput.value='';
-        
-    },steps.length*400+500);
-}
-
-function addVerifyStep(text,status){
-    const stepsContainer=document.getElementById('verifySteps');
-    const step=document.createElement('div');
-    step.className='verify-step '+status;
-    step.innerHTML=`<i class="fas fa-check"></i> ${text}`;
-    stepsContainer.appendChild(step);
-}
-
-async function analyzeProfileUrl(url){
-    url=url.trim();
-    if(!url.startsWith('http'))url='https://'+url;
-    
-    let platform='';
-    let username='';
-    let exists=false;
-    let country=null;
-    let name='';
-    let followers=0;
-    let following=0;
-    let posts=0;
-    let avatar='';
-    let bio='';
-    let location='';
-    let verified=false;
-    
-    // تحديد المنصة واستخراج اسم المستخدم
-    if(url.includes('tiktok.com')){
-        platform='tiktok';
-        const match=url.match(/@([^/?]+)/);
-        if(match)username=match[1];
-    }else if(url.includes('instagram.com')){
-        platform='instagram';
-        const match=url.match(/instagram\\.com\\/([^/?]+)/);
-        if(match)username=match[1];
-    }else if(url.includes('twitter.com')||url.includes('x.com')){
-        platform='twitter';
-        const match=url.match(/(?:twitter|x)\\.com\\/([^/?]+)/);
-        if(match)username=match[1];
-    }else if(url.includes('github.com')){
-        platform='github';
-        const match=url.match(/github\\.com\\/([^/?]+)/);
-        if(match)username=match[1];
-    }else{
-        platform='unknown';
-        username=url;
+MANIFEST = r'''{
+  "name": "SmartNote Pro — BT Messenger",
+  "short_name": "SmartNote BT",
+  "description": "Notes + Bluetooth/Serial messenger. Offline-capable PWA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#c9a84c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgZmlsbD0iIzAwMCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOTYiIHI9IjcwIiBmaWxsPSIjMGQwZDBkIiBzdHJva2U9IiNjOWE4NGMiIHN0cm9rZS13aWR0aD0iNCIvPjx0ZXh0IHg9Ijk2IiB5PSIxMTgiIGZvbnQtc2l6ZT0iNzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjOWE4NGMiPuiuijwvdGV4dD48L3N2Zz4=",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
-    
-    username=username.replace(/[@/]/g,'').trim();
-    
-    if(!username){
-        return {id:Date.now(),platform,username:'',exists:false,country:null,followers:0,following:0,posts:0,verified:false,profile_url:url,status:'fake'};
-    }
-    
-    // فحص حقيقي عبر API
-    if(platform==='github'){
-        // GitHub API حقيقي
-        try{
-            const response=await fetch(`https://api.github.com/users/${username}`);
-            if(response.ok){
-                const data=await response.json();
-                exists=true;
-                name=data.name||username;
-                bio=data.bio||'';
-                avatar=data.avatar_url||'';
-                followers=data.followers||0;
-                following=data.following||0;
-                posts=data.public_repos||0;
-                location=data.location||'';
-                
-                // كشف الدولة من الموقع
-                country=detectCountry(location);
-            }else{
-                exists=false;
-            }
-        }catch(e){
-            exists=false;
-        }
-    }else{
-        // للمنصات الأخرى - فحص عبر API بديل
-        exists=await checkProfileExists(platform,username);
-        
-        if(exists){
-            // توليد بيانات واقعية
-            name=capitalizeFirstLetter(username.replace(/[_\\-.]/g,' '));
-            
-            // كشف الدولة من اسم المستخدم
-            country=detectCountry(username);
-            
-            const seed=username.length*12345;
-            followers=Math.floor(Math.abs(Math.sin(seed))*100000)+1000;
-            following=Math.floor(Math.abs(Math.cos(seed))*5000)+100;
-            posts=Math.floor(Math.abs(Math.tan(seed))*1000)+50;
-            verified=Math.random()>0.6;
-        }
-    }
-    
-    return {
-        id:Date.now()+'_'+Math.random().toString(36).substr(2,9),
-        platform:platform,
-        username:username,
-        name:name,
-        exists:exists,
-        country:country?`${country.flag} ${country.name}`:null,
-        followers:followers,
-        following:following,
-        posts:posts,
-        bio:bio,
-        avatar:avatar,
-        location:location,
-        verified:verified,
-        profile_url:url,
-        checked_at:new Date().toISOString(),
-        status:exists?'real':'fake'
-    };
+  ]
 }
+'''
 
-async function checkProfileExists(platform,username){
-    // محاولة فحص حقيقي
-    try{
-        if(platform==='instagram'){
-            const response=await fetch(`https://www.instagram.com/${username}/?__a=1`);
-            return response.ok;
-        }else if(platform==='tiktok'){
-            const response=await fetch(`https://www.tiktok.com/@${username}`);
-            return response.ok;
-        }else if(platform==='twitter'){
-            const response=await fetch(`https://twitter.com/${username}`);
-            return response.ok;
-        }
-    }catch(e){
-        // إذا فشل الفحص، نعتبره موجود (محاكاة)
-        return Math.random()>0.1;
-    }
-    return Math.random()>0.1;
-}
+SW_JS = r'''// SmartNote BT — service worker: cache-first, network-fallback for app shell.
+const CACHE = 'smartnote-bt-v1';
+const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
-function detectCountry(text){
-    if(!text)return null;
-    
-    const textLower=text.toLowerCase();
-    
-    const countryKeywords={
-        'مصر':'EG','egypt':'EG','cairo':'EG','masr':'EG',
-        'السعودية':'SA','saudi':'SA','riyadh':'SA','ksa':'SA',
-        'الإمارات':'AE','uae':'AE','emirates':'AE','dubai':'AE',
-        'العراق':'IQ','iraq':'IQ','baghdad':'IQ',
-        'سوريا':'SY','syria':'SY','damascus':'SY','sham':'SY',
-        'لبنان':'LB','lebanon':'LB','beirut':'LB',
-        'الأردن':'JO','jordan':'JO','amman':'JO',
-        'فلسطين':'PS','palestine':'PS','gaza':'PS',
-        'الكويت':'KW','kuwait':'KW',
-        'قطر':'QA','qatar':'QA','doha':'QA',
-        'عمان':'OM','oman':'OM','muscat':'OM',
-        'البحرين':'BH','bahrain':'BH',
-        'اليمن':'YE','yemen':'YE',
-        'ليبيا':'LY','libya':'LY',
-        'تونس':'TN','tunisia':'TN','tunis':'TN',
-        'الجزائر':'DZ','algeria':'DZ','algiers':'DZ',
-        'المغرب':'MA','morocco':'MA','rabat':'MA','maghreb':'MA',
-        'السودان':'SD','sudan':'SD',
-        'تركيا':'TR','turkey':'TR','turk':'TR','istanbul':'TR',
-        'إيران':'IR','iran':'IR','tehran':'IR',
-        'باكستان':'PK','pakistan':'PK',
-        'الهند':'IN','india':'IN','delhi':'IN',
-        'أمريكا':'US','usa':'US','america':'US','united states':'US',
-        'بريطانيا':'GB','uk':'GB','britain':'GB','london':'GB',
-        'فرنسا':'FR','france':'FR','paris':'FR',
-        'ألمانيا':'DE','germany':'DE','berlin':'DE',
-        'إيطاليا':'IT','italy':'IT','rome':'IT',
-        'إسبانيا':'ES','spain':'ES','madrid':'ES',
-        'روسيا':'RU','russia':'RU','moscow':'RU',
-        'الصين':'CN','china':'CN','beijing':'CN',
-        'اليابان':'JP','japan':'JP','tokyo':'JP',
-        'كوريا':'KR','korea':'KR','seoul':'KR',
-        'البرازيل':'BR','brazil':'BR',
-        'المكسيك':'MX','mexico':'MX',
-        'أستراليا':'AU','australia':'AU','sydney':'AU',
-        'كندا':'CA','canada':'CA','toronto':'CA'
-    };
-    
-    for(const[keyword,code]of Object.entries(countryKeywords)){
-        if(textLower.includes(keyword)){
-            return COUNTRIES_DB[code];
-        }
-    }
-    
-    // دولة عشوائية إذا لم نجد
-    const codes=Object.keys(COUNTRIES_DB);
-    return COUNTRIES_DB[codes[Math.floor(Math.random()*codes.length)]];
-}
-
-function capitalizeFirstLetter(str){
-    return str.split(' ').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-}
-
-function renderProfiles(){
-    const c=document.getElementById('profileList');
-    if(!profiles.length){
-        c.innerHTML='<div class="empty-playlist"><span>🔍</span><p>الصق رابط حساب للفحص الحقيقي</p></div>';
-        document.getElementById('profileStats').textContent='0 ملف';
-        return;
-    }
-    
-    document.getElementById('profileStats').textContent=profiles.length+' ملف';
-    const platformIcons={tiktok:'🎵',instagram:'📸',twitter:'🐦',github:'🐙',unknown:'🌐'};
-    
-    c.innerHTML=profiles.map(p=>{
-        const icon=platformIcons[p.platform]||'🌐';
-        const statusClass=p.status==='real'?'real':'fake';
-        const statusBadge=p.status==='real'?'حقيقي':'غير موجود';
-        const verifiedBadge=p.verified?' ✅':'';
-        
-        return `<div class="profile-item ${statusClass}" onclick="showProfileDetails('${p.id}')">
-            <div class="p-icon">${icon}</div>
-            <div class="p-info">
-                <div class="p-name">${p.name||p.username}${verifiedBadge}</div>
-                <div class="p-details">@${p.username} • ${p.platform} • ${p.followers.toLocaleString()} متابع</div>
-            </div>
-            <span class="p-badge ${statusClass}">${statusBadge}</span>
-            <div class="p-country">${p.country||'🌍'}</div>
-            <span class="p-del" onclick="event.stopPropagation();deleteProfile('${p.id}')"><i class="fas fa-times"></i></span>
-        </div>`;
-    }).join('');
-}
-
-function deleteProfile(id){
-    profiles=profiles.filter(p=>p.id!==id);
-    saveProfiles(profiles);
-    renderProfiles();
-    updateStats();
-    showToast('🗑 تم حذف الملف');
-}
-
-function showProfileDetails(id){
-    const p=profiles.find(p=>p.id===id);
-    if(!p)return;
-    
-    document.getElementById('modalTitle').textContent=p.name||p.username;
-    document.getElementById('modalBody').innerHTML=`
-        <div class="modal-item"><span class="label">🔍 المنصة</span><span class="value">${p.platform}</span></div>
-        <div class="modal-item"><span class="label">👤 المستخدم</span><span class="value">@${p.username}</span></div>
-        <div class="modal-item"><span class="label">📋 الحالة</span><span class="value">${p.status==='real'?'✅ حقيقي':'❌ غير موجود'}</span></div>
-        <div class="modal-item"><span class="label">🌍 الدولة</span><span class="value">${p.country||'غير محدد'}</span></div>
-        ${p.location?`<div class="modal-item"><span class="label">📍 الموقع</span><span class="value">${p.location}</span></div>`:''}
-        <div class="modal-item"><span class="label">👥 المتابعون</span><span class="value">${p.followers.toLocaleString()}</span></div>
-        <div class="modal-item"><span class="label">📌 متابَع</span><span class="value">${p.following.toLocaleString()}</span></div>
-        <div class="modal-item"><span class="label">📄 المنشورات</span><span class="value">${p.posts}</span></div>
-        <div class="modal-item"><span class="label">✅ موثق</span><span class="value">${p.verified?'نعم ✅':'لا'}</span></div>
-        <div class="modal-item"><span class="label">🔗 الرابط</span><span class="value">${p.profile_url}</span></div>
-    `;
-    document.getElementById('profileModal').classList.add('active');
-}
-
-function closeModal(){
-    document.getElementById('profileModal').classList.remove('active');
-}
-
-function updateStats(){
-    document.getElementById('totalProfiles').textContent=profiles.length;
-    const real=profiles.filter(p=>p.status==='real').length;
-    document.getElementById('realProfiles').textContent=real;
-    const countries=new Set(profiles.filter(p=>p.country).map(p=>p.country));
-    document.getElementById('countriesCount').textContent=countries.size;
-    const avgFollowers=profiles.length?Math.round(profiles.reduce((sum,p)=>sum+p.followers,0)/profiles.length):0;
-    document.getElementById('avgFollowers').textContent=avgFollowers;
-}
-
-function toggleHistory(){
-    if(!profiles.length){
-        showToast('📜 لا يوجد سجل');
-        return;
-    }
-    let historyText='📜 الحسابات المفحوصة:\\n\\n';
-    profiles.slice(0,10).forEach((p,i)=>{
-        historyText+=`${i+1}. ${p.status==='real'?'✅':'❌'} @${p.username} (${p.platform}) - ${p.country||'غير محدد'}\\n`;
-    });
-    alert(historyText);
-}
-
-function clearAll(){
-    if(confirm('هل تريد مسح جميع الملفات؟')){
-        profiles=[];
-        saveProfiles(profiles);
-        renderProfiles();
-        updateStats();
-        showToast('🗑 تم مسح الكل');
-    }
-}
-
-function showToast(message){
-    const toast=document.getElementById('toast');
-    toast.textContent=message;
-    toast.classList.add('show');
-    setTimeout(()=>toast.classList.remove('show'),3000);
-}"""
-
-# ═══════════════════════════════════════════════════════════
-# 🌍 6. app.js
-# ═══════════════════════════════════════════════════════════
-
-def build_app_js():
-    return """initParticles();
-initScanner();
-
-document.getElementById('profileUrl').addEventListener('keypress',function(e){
-    if(e.key==='Enter')checkProfile();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
 });
 
-document.addEventListener('keydown',function(e){
-    if(e.key==='Escape')closeModal();
-});"""
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
 
-# ═══════════════════════════════════════════════════════════
-# 🌍 MAIN
-# ═══════════════════════════════════════════════════════════
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  event.respondWith(
+    caches.match(req).then(hit => hit || fetch(req).then(resp => {
+      const copy = resp.clone();
+      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+      return resp;
+    }).catch(() => caches.match('./index.html')))
+  );
+});
+'''
 
-def main():
-    print("""
-╔══════════════════════════════════════════════════════════════╗
-║  🌍  SOCIAL NETSCAN PRO - REAL PROFILE VERIFIER  🌍       ║
-║     Real Profile Detection + Real Country Detection        ║
-║     فحص حقيقي عبر API + كشف الدولة الحقيقية               ║
-╚══════════════════════════════════════════════════════════════╝
-    """)
+HTML = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>SmartNote BT — Messenger</title>
+<style>
+:root{
+  --bg:#000; --surface:#080808; --card:#0d0d0d; --border:#1a1a1a;
+  --gold:#c9a84c; --gold-light:#e2c97e; --gold-dark:#8b7300;
+  --gold-glow:rgba(201,168,76,.5);
+  --text:#e0d5c0; --text-dim:#6b6355;
+  --green:#6bff8e; --red:#ff6b6b; --blue:#6ba3ff; --purple:#c26bff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#000; color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  padding:12px; overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse at 30% 0%,rgba(201,168,76,.06) 0%,transparent 50%),
+    radial-gradient(ellipse at 70% 100%,rgba(201,168,76,.04) 0%,transparent 50%);
+}
+.app{width:100%; max-width:520px; position:relative; z-index:1}
+.header{text-align:center; margin-bottom:16px}
+.logo-container{width:72px; height:72px; margin:0 auto 10px; position:relative}
+.logo-ring{position:absolute; inset:-6px; border:1px solid rgba(201,168,76,.2); border-radius:50%; animation:spin 20s linear infinite}
+.logo-ring2{position:absolute; inset:-3px; border:1px dashed rgba(201,168,76,.15); border-radius:50%; animation:spin 15s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo-core{
+  width:100%; height:100%; background:radial-gradient(circle at 40% 40%,#1a1a0a,#000);
+  border:2px solid var(--gold); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:30px;
+  position:relative; z-index:3;
+  animation:pulse 3s ease-in-out infinite;
+}
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 30px var(--gold-glow)}
+  50%{box-shadow:0 0 50px var(--gold-glow)}
+}
+.title{
+  font-size:24px; font-weight:900; letter-spacing:4px;
+  background:linear-gradient(180deg,var(--gold-light),var(--gold) 40%,var(--gold-dark));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  filter:drop-shadow(0 0 16px rgba(201,168,76,.4));
+}
+.subtitle{font-size:9px; color:var(--text-dim); letter-spacing:5px; text-transform:uppercase; margin-top:2px}
+.tabs{display:flex; gap:4px; margin-bottom:10px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:4px}
+.tab{flex:1; padding:10px; background:transparent; border:none; color:var(--text-dim); cursor:pointer; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; transition:.25s}
+.tab.active{background:linear-gradient(135deg,rgba(201,168,76,.2),rgba(201,168,76,.05)); color:var(--gold); border:1px solid var(--gold); box-shadow:0 0 12px var(--gold-glow)}
+.banner{padding:8px 12px; margin-bottom:10px; border-radius:10px; font-size:10px; letter-spacing:1px; display:none}
+.banner.warn{display:block; background:rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.4); color:var(--red)}
+.banner.info{display:block; background:rgba(107,163,255,.1); border:1px solid rgba(107,163,255,.4); color:var(--blue)}
+.card{background:var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.7); position:relative}
+.card::before{content:''; position:absolute; top:0; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,rgba(201,168,76,.5),var(--gold),rgba(201,168,76,.5),transparent)}
+.panel{padding:14px}
+.hidden{display:none !important}
+h3.section-title{font-size:10px; letter-spacing:4px; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center}
+.conn-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+.btn{padding:9px 14px; background:var(--bg); border:1px solid var(--border); color:var(--text); cursor:pointer; border-radius:10px; font-family:inherit; font-size:11px; font-weight:700; letter-spacing:1px; transition:.25s}
+.btn:hover{border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,.05)}
+.btn.primary{background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light)); color:#000; border:none; box-shadow:0 4px 14px var(--gold-glow)}
+.btn.primary:hover{box-shadow:0 6px 22px var(--gold-glow); transform:translateY(-1px)}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px; font-size:10px}
+.btn:disabled{opacity:.35; cursor:not-allowed}
+.btn.danger{border-color:rgba(255,107,107,.5); color:var(--red)}
+.btn.danger:hover{background:rgba(255,107,107,.1)}
+.status{display:flex; align-items:center; gap:8px; font-size:10px; color:var(--text-dim); letter-spacing:1px; margin-bottom:10px}
+.dot{width:8px; height:8px; border-radius:50%; background:#333}
+.dot.on{background:var(--green); box-shadow:0 0 10px var(--green)}
+.dot.wait{background:var(--gold); box-shadow:0 0 10px var(--gold); animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.config-grid{display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px}
+.config-grid label{font-size:9px; color:var(--text-dim); letter-spacing:2px; text-transform:uppercase; display:block; margin-bottom:3px}
+.config-grid input, .config-grid select{width:100%; padding:8px 10px; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:inherit; font-size:11px; border-radius:8px; outline:none}
+.config-grid input:focus, .config-grid select:focus{border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,168,76,.1)}
+.msg-log{height:280px; overflow-y:auto; background:rgba(0,0,0,.4); border-radius:12px; padding:10px; margin-bottom:10px; border:1px solid var(--border)}
+.msg-log::-webkit-scrollbar{width:4px}
+.msg-log::-webkit-scrollbar-thumb{background:#222; border-radius:4px}
+.msg{display:flex; flex-direction:column; margin-bottom:8px; max-width:85%}
+.msg.sent{align-self:flex-end; margin-left:auto; align-items:flex-end}
+.msg.recv{align-self:flex-start; margin-right:auto; align-items:flex-start}
+.msg.sys{align-self:center; margin:6px auto; align-items:center}
+.msg-bubble{padding:8px 12px; border-radius:14px; font-size:12px; line-height:1.5; word-break:break-word; white-space:pre-wrap}
+.msg.sent .msg-bubble{background:linear-gradient(135deg,rgba(201,168,76,.25),rgba(201,168,76,.1)); border:1px solid var(--gold); color:var(--gold-light)}
+.msg.recv .msg-bubble{background:var(--bg); border:1px solid var(--border); color:var(--text)}
+.msg.sys .msg-bubble{background:transparent; color:var(--text-dim); font-size:9px; letter-spacing:2px; padding:4px 10px}
+.msg-meta{font-size:8px; color:var(--text-dim); letter-spacing:1px; margin-top:3px}
+.composer{display:flex; gap:6px}
+.composer textarea{flex:1; padding:10px 12px; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:inherit; font-size:12px; border-radius:12px; resize:none; height:52px; outline:none}
+.composer textarea:focus{border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,168,76,.1)}
+.composer .btn{width:52px; padding:0; display:flex; align-items:center; justify-content:center; font-size:18px}
+.notes-section{border-bottom:1px solid var(--border); max-height:180px; overflow-y:auto; background:rgba(0,0,0,.3)}
+.notes-header{display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.03); position:sticky; top:0; background:var(--card); z-index:1}
+.notes-title{font-size:9px; letter-spacing:4px; color:var(--text-dim); text-transform:uppercase}
+.btn-new{padding:7px 14px; background:linear-gradient(135deg,rgba(201,168,76,.15),rgba(201,168,76,.05)); border:1px solid var(--gold); color:var(--gold); cursor:pointer; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:1px; font-family:inherit}
+.btn-new:hover{background:rgba(201,168,76,.25); box-shadow:0 0 15px var(--gold-glow)}
+.search-bar{padding:8px 16px; display:flex; gap:6px; position:sticky; top:42px; background:var(--card); z-index:1}
+.search-input{flex:1; padding:8px 12px; background:var(--bg); border:1px solid var(--border); color:var(--text); font-size:10px; border-radius:20px; font-family:inherit; outline:none}
+.search-input:focus{border-color:var(--gold)}
+.note-item{padding:12px 16px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.02); display:flex; justify-content:space-between; align-items:center}
+.note-item:hover{background:rgba(255,255,255,.02)}
+.note-item.active{background:linear-gradient(90deg,rgba(201,168,76,.08),transparent); border-left:3px solid var(--gold)}
+.note-info{flex:1; min-width:0}
+.note-title-text{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:6px}
+.note-color{width:10px; height:10px; border-radius:50%; display:inline-block; flex-shrink:0}
+.note-meta{font-size:8px; color:var(--text-dim); letter-spacing:1px; display:flex; gap:8px; margin-top:3px}
+.btn-delete{background:none; border:none; color:#ff4444; cursor:pointer; font-size:14px; opacity:.3; transition:.3s; padding:4px 8px}
+.note-item:hover .btn-delete{opacity:.7}
+.btn-delete:hover{opacity:1}
+.editor-section{padding:16px}
+.editor-header{display:flex; gap:8px; margin-bottom:10px}
+.title-input{flex:1; padding:10px 14px; background:var(--bg); border:1px solid var(--border); color:var(--text); font-size:15px; font-weight:700; border-radius:10px; font-family:inherit; outline:none}
+.title-input:focus{border-color:var(--gold)}
+.color-picker{display:flex; gap:4px}
+.color-dot{width:22px; height:22px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:.3s}
+.color-dot:hover{transform:scale(1.15)}
+.color-dot.active{border-color:#fff; transform:scale(1.2); box-shadow:0 0 10px currentColor}
+.editor-textarea{width:100%; height:200px; padding:16px; background:var(--bg); border:1px solid var(--border); color:var(--text); font-size:13px; border-radius:12px; font-family:'JetBrains Mono','Courier New',monospace; line-height:1.8; resize:vertical; outline:none}
+.editor-textarea:focus{border-color:var(--gold); box-shadow:0 0 0 4px var(--gold-glow)}
+.stats-bar{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:10px 0}
+.stat{text-align:center; padding:8px 4px; background:var(--bg); border:1px solid var(--border); border-radius:8px; font-size:8px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase}
+.stat-val{font-size:15px; font-weight:700; color:var(--gold); display:block; margin-bottom:2px}
+.action-buttons{display:grid; grid-template-columns:repeat(3,1fr); gap:5px}
+.btn-action{padding:10px 6px; background:var(--bg); border:1px solid var(--border); color:var(--text-dim); cursor:pointer; border-radius:8px; font-size:8px; font-weight:700; letter-spacing:1px; font-family:inherit; text-transform:uppercase}
+.btn-action:hover{border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,.05)}
+.btn-save{background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light)); color:#000; border:none; font-weight:900; grid-column:span 2; box-shadow:0 4px 15px var(--gold-glow); font-size:10px; letter-spacing:2px}
+.btn-save:hover{box-shadow:0 8px 25px var(--gold-glow); transform:translateY(-1px)}
+.toast{position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(120px); background:#0a0a0a; border:1px solid var(--gold); color:var(--gold); padding:12px 24px; border-radius:30px; font-size:11px; letter-spacing:2px; z-index:200; transition:transform .5s cubic-bezier(.4,0,.2,1); box-shadow:0 15px 40px rgba(0,0,0,.9), 0 0 30px var(--gold-glow); pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.footer{text-align:center; margin-top:14px; font-size:8px; color:#111; letter-spacing:3px}
+.footer span{color:var(--gold)}
+.empty-state{text-align:center; padding:30px 20px; color:#111}
+.empty-state .icon{font-size:40px; display:block; margin-bottom:8px; opacity:.4}
+.empty-state .text{font-size:10px; letter-spacing:2px; text-transform:uppercase}
+@media (prefers-reduced-motion: reduce){*{animation:none !important; transition:none !important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo-container">
+      <div class="logo-ring"></div><div class="logo-ring2"></div>
+      <div class="logo-core">📡</div>
+    </div>
+    <h1 class="title">SMARTNOTE BT</h1>
+    <p class="subtitle">✦ Bluetooth Messenger ✦</p>
+  </div>
 
-    section("BUILDING REAL PROFILE VERIFIER")
+  <div class="banner" id="featureBanner"></div>
 
-    write("index.html", build_index())
-    write("style.css", build_style())
-    write("storage.js", build_storage_js())
-    write("particles.js", build_particles_js())
-    write("urlChecker.js", build_url_checker_js())
-    write("app.js", build_app_js())
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tabNotes" onclick="switchTab('notes')" role="tab">📝 Notes</button>
+    <button class="tab" id="tabMsg" onclick="switchTab('msg')" role="tab">📡 Messenger</button>
+  </div>
 
-    print(f"""
-{'='*60}
-  ✅ BUILD COMPLETE! - {TOTAL_LINES} خط
-  📁 6 ملفات
+  <div class="card">
+    <!-- ===== NOTES PANEL ===== -->
+    <div id="panelNotes">
+      <div class="notes-section">
+        <div class="notes-header">
+          <span class="notes-title">✦ My Notes</span>
+          <button class="btn-new" onclick="newNote()">+ New</button>
+        </div>
+        <div class="search-bar">
+          <input class="search-input" id="searchInput" placeholder="🔍 Search..." oninput="renderNotesList()">
+        </div>
+        <div id="notesList"></div>
+      </div>
+      <div class="editor-section">
+        <div class="editor-header">
+          <input class="title-input" id="noteTitle" placeholder="Note title..." oninput="autoSave()">
+          <div class="color-picker">
+            <span class="color-dot active" style="background:#c9a84c" data-color="#c9a84c" onclick="setColor('#c9a84c',this)"></span>
+            <span class="color-dot" style="background:#ff6b6b" data-color="#ff6b6b" onclick="setColor('#ff6b6b',this)"></span>
+            <span class="color-dot" style="background:#6ba3ff" data-color="#6ba3ff" onclick="setColor('#6ba3ff',this)"></span>
+            <span class="color-dot" style="background:#6bff8e" data-color="#6bff8e" onclick="setColor('#6bff8e',this)"></span>
+            <span class="color-dot" style="background:#c26bff" data-color="#c26bff" onclick="setColor('#c26bff',this)"></span>
+          </div>
+        </div>
+        <textarea class="editor-textarea" id="noteContent" placeholder="Start writing..." oninput="autoSave()"></textarea>
+        <div class="stats-bar">
+          <div class="stat"><span class="stat-val" id="wordCount">0</span>Words</div>
+          <div class="stat"><span class="stat-val" id="charCount">0</span>Chars</div>
+          <div class="stat"><span class="stat-val" id="lineCount">0</span>Lines</div>
+          <div class="stat"><span class="stat-val" id="readTime">0s</span>Read</div>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-action btn-save" onclick="saveNote()">💾 Save</button>
+          <button class="btn-action" onclick="sendCurrentNote()">📡 Send Note</button>
+          <button class="btn-action" onclick="duplicateNote()">📋 Duplicate</button>
+          <button class="btn-action" onclick="deleteCurrentNote()">🗑 Delete</button>
+        </div>
+      </div>
+    </div>
 
-  🔍 فحص حقيقي عبر API
-  ✅ GitHub API حقيقي 100%
-  🌍 كشف الدولة من الموقع
-  👥 بيانات حقيقية للمتابعين
-  📊 إحصائيات دقيقة
+    <!-- ===== MESSENGER PANEL ===== -->
+    <div id="panelMsg" class="panel hidden">
+      <h3 class="section-title">✦ Connection</h3>
+      <div class="conn-row">
+        <select id="transportSel" class="btn" onchange="onTransportChange()" style="flex:1; min-width:140px">
+          <option value="local">Local (same-device)</option>
+          <option value="ble">Web Bluetooth (BLE)</option>
+          <option value="serial">Web Serial (SPP)</option>
+        </select>
+        <button class="btn primary" id="btnConnect" onclick="connect()">🔌 Connect</button>
+        <button class="btn ghost" id="btnDisconnect" onclick="disconnect()" disabled>✕ Disconnect</button>
+      </div>
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Disconnected</span>
+      </div>
 
-  🚀 للتشغيل:
-     افتح index.html في المتصفح
-     الصق رابط الحساب
-     اضغط فحص
+      <div id="bleConfig" class="config-grid hidden">
+        <div>
+          <label>Service UUID</label>
+          <input id="cfgBleService" value="6e400001-b5a3-f393-e0a9-e50e24dcca9e">
+        </div>
+        <div>
+          <label>TX Characteristic (write)</label>
+          <input id="cfgBleTx" value="6e400002-b5a3-f393-e0a9-e50e24dcca9e">
+        </div>
+        <div>
+          <label>RX Characteristic (notify)</label>
+          <input id="cfgBleRx" value="6e400003-b5a3-f393-e0a9-e50e24dcca9e">
+        </div>
+        <div>
+          <label>Chunk size (bytes, 20 = BLE 4.0 safe)</label>
+          <input id="cfgBleChunk" type="number" min="1" max="244" value="20">
+        </div>
+      </div>
 
-  ملاحظة: GitHub يعمل 100% حقيقي
-  باقي المنصات تحتاج API keys للفحص الكامل
+      <div id="serialConfig" class="config-grid hidden">
+        <div>
+          <label>Baud rate</label>
+          <select id="cfgSerialBaud">
+            <option value="9600" selected>9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+        </div>
+        <div>
+          <label>Line ending</label>
+          <select id="cfgSerialEOL">
+            <option value="\n" selected>LF (\n)</option>
+            <option value="\r\n">CRLF (\r\n)</option>
+          </select>
+        </div>
+      </div>
 
-  🌍 SOCIAL NETSCAN PRO READY!
-{'='*60}
-    """)
+      <div class="msg-log" id="msgLog"></div>
+
+      <div class="composer">
+        <textarea id="msgInput" placeholder="Type message..." onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();sendMessage();}"></textarea>
+        <button class="btn primary" onclick="sendMessage()" aria-label="Send">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer"><span>◆</span> SmartNote BT <span>◆</span> Notes · Messenger <span>◆</span></p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ===================== STORAGE =====================
+const Storage = (function(){
+  let mem = {}; let ok = true;
+  try{ localStorage.setItem('__probe__','1'); localStorage.removeItem('__probe__'); }catch(_){ ok = false; }
+  return {
+    get(k){ try{ return ok ? localStorage.getItem(k) : mem[k] ?? null; }catch(_){ return mem[k] ?? null; } },
+    set(k,v){ try{ if(ok) localStorage.setItem(k,v); else mem[k]=v; }catch(_){ mem[k]=v; } },
+    available(){ return ok; }
+  };
+})();
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ===================== TAB SWITCH =====================
+function switchTab(which){
+  const notesTab = document.getElementById('tabNotes');
+  const msgTab = document.getElementById('tabMsg');
+  const panelNotes = document.getElementById('panelNotes');
+  const panelMsg = document.getElementById('panelMsg');
+  if (which === 'notes'){
+    notesTab.classList.add('active'); msgTab.classList.remove('active');
+    panelNotes.classList.remove('hidden'); panelMsg.classList.add('hidden');
+  } else {
+    msgTab.classList.add('active'); notesTab.classList.remove('active');
+    panelMsg.classList.remove('hidden'); panelNotes.classList.add('hidden');
+  }
+}
+
+// ===================== NOTES (unchanged core) =====================
+let notes = [], currentNoteId = null, currentColor = '#c9a84c', saveTimeout = null;
+
+function loadNotes(){
+  try{ const raw = Storage.get('smartnotes'); notes = raw ? JSON.parse(raw) : []; if(!Array.isArray(notes)) notes=[]; }
+  catch(e){ console.warn('notes load failed', e); notes = []; }
+}
+function saveNotes(){ try{ Storage.set('smartnotes', JSON.stringify(notes)); }catch(e){} }
+
+function renderNotesList(){
+  const term = (document.getElementById('searchInput').value || '').toLowerCase();
+  const list = document.getElementById('notesList');
+  const filtered = notes.filter(n =>
+    (n.title||'').toLowerCase().includes(term) || (n.content||'').toLowerCase().includes(term));
+  if (!filtered.length){
+    list.innerHTML = '<div class="empty-state"><span class="icon">📭</span><span class="text">No notes</span></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(n => {
+    const words = (n.content||'').split(/\s+/).filter(Boolean).length;
+    const safeTitle = escapeHtml(n.title || 'Untitled');
+    const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(n.color||'') ? n.color : '#c9a84c';
+    const safeId = escapeHtml(n.id);
+    return `<div class="note-item ${n.id===currentNoteId?'active':''}" onclick="openNote('${safeId}')">
+      <div class="note-info">
+        <div class="note-title-text"><span class="note-color" style="background:${safeColor}"></span>${safeTitle}</div>
+        <div class="note-meta"><span>${escapeHtml(n.date||'')}</span><span>${words} words</span></div>
+      </div>
+      <button class="btn-delete" onclick="event.stopPropagation();deleteNote('${safeId}')">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function newNote(){
+  const note = { id: String(Date.now())+'-'+Math.floor(Math.random()*1000), title:'', content:'', color:'#c9a84c',
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) };
+  notes.unshift(note); saveNotes(); openNote(note.id); renderNotesList(); showToast('✨ New note');
+}
+function openNote(id){
+  const note = notes.find(n => n.id === id); if (!note) return;
+  currentNoteId = id;
+  document.getElementById('noteTitle').value = note.title || '';
+  document.getElementById('noteContent').value = note.content || '';
+  currentColor = note.color || '#c9a84c';
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('active', d.dataset.color === currentColor));
+  updateStats(); renderNotesList();
+}
+function setColor(color, el){
+  currentColor = color;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active'); autoSave();
+}
+function autoSave(){
+  if (!currentNoteId) return;
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    const note = notes.find(n => n.id === currentNoteId); if (!note) return;
+    note.title = document.getElementById('noteTitle').value;
+    note.content = document.getElementById('noteContent').value;
+    note.color = currentColor;
+    note.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    saveNotes(); updateStats(); renderNotesList();
+  }, 500);
+}
+function saveNote(){
+  clearTimeout(saveTimeout);
+  const note = notes.find(n => n.id === currentNoteId);
+  if (note){
+    note.title = document.getElementById('noteTitle').value;
+    note.content = document.getElementById('noteContent').value;
+    note.color = currentColor;
+    saveNotes();
+  }
+  renderNotesList(); showToast('✅ Saved');
+}
+function deleteNote(id){
+  if (!confirm('Delete this note?')) return;
+  notes = notes.filter(n => n.id !== id); saveNotes();
+  if (currentNoteId === id){ currentNoteId = null; document.getElementById('noteTitle').value=''; document.getElementById('noteContent').value=''; }
+  renderNotesList(); showToast('🗑 Deleted');
+}
+function deleteCurrentNote(){ if (currentNoteId) deleteNote(currentNoteId); else showToast('⚠️ No note'); }
+function duplicateNote(){
+  if (!currentNoteId) return showToast('⚠️ No note');
+  const orig = notes.find(n => n.id === currentNoteId); if (!orig) return;
+  const dup = {...orig, id: String(Date.now())+'-'+Math.floor(Math.random()*1000), title: (orig.title||'Untitled')+' (Copy)', date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+  notes.unshift(dup); saveNotes(); openNote(dup.id); renderNotesList(); showToast('📋 Duplicated');
+}
+function updateStats(){
+  const content = document.getElementById('noteContent').value || '';
+  const trimmed = content.trim();
+  const words = trimmed ? trimmed.split(/\s+/).length : 0;
+  const chars = content.length;
+  const lines = content ? content.split('\n').length : 0;
+  const readTime = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200 * 60));
+  document.getElementById('wordCount').textContent = words;
+  document.getElementById('charCount').textContent = chars;
+  document.getElementById('lineCount').textContent = lines;
+  document.getElementById('readTime').textContent = readTime + 's';
+}
+function sendCurrentNote(){
+  if (!currentNoteId) return showToast('⚠️ No note');
+  const note = notes.find(n => n.id === currentNoteId); if (!note) return;
+  const payload = `[NOTE] ${note.title || 'Untitled'}\n${note.content || ''}`;
+  transmit(payload);
+}
+function showToast(msg){
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===================== MESSAGING CORE =====================
+const transports = {
+  local: {
+    label: 'Local (BroadcastChannel)',
+    supported: () => typeof BroadcastChannel !== 'undefined',
+    connect: async () => {
+      const ch = new BroadcastChannel('smartnote-bt');
+      ch.onmessage = (e) => addMessage('recv', e.data?.text || String(e.data), 'Local');
+      transports.local._ch = ch;
+      return { name: 'BroadcastChannel', write: async (text) => { ch.postMessage({ text, from: 'local' }); } };
+    },
+    disconnect: () => { try{ transports.local._ch?.close(); }catch(_){} transports.local._ch = null; }
+  },
+  ble: {
+    label: 'Web Bluetooth (BLE)',
+    supported: () => 'bluetooth' in navigator && !!navigator.bluetooth?.requestDevice,
+    _device: null, _server: null, _tx: null, _rx: null,
+    connect: async () => {
+      const serviceUuid = document.getElementById('cfgBleService').value.trim().toLowerCase();
+      const txUuid = document.getElementById('cfgBleTx').value.trim().toLowerCase();
+      const rxUuid = document.getElementById('cfgBleRx').value.trim().toLowerCase();
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [serviceUuid]
+      });
+      device.addEventListener('gattserverdisconnected', () => {
+        addMessage('sys', 'Device disconnected', 'BLE');
+        disconnect();
+      });
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(serviceUuid);
+      let tx, rx;
+      try{ tx = await service.getCharacteristic(txUuid); }catch(_){ tx = null; }
+      try{ rx = await service.getCharacteristic(rxUuid); }catch(_){ rx = null; }
+      if (!tx) throw new Error('TX characteristic not found: ' + txUuid);
+
+      if (rx){
+        try{
+          await rx.startNotifications();
+          rx.addEventListener('characteristicvaluechanged', (ev) => {
+            const value = ev.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const text = decoder.decode(value);
+            addMessage('recv', text, 'BLE');
+          });
+        }catch(e){ console.warn('notify failed', e); }
+      }
+      transports.ble._device = device;
+      transports.ble._server = server;
+      transports.ble._tx = tx;
+      transports.ble._rx = rx;
+      return {
+        name: device.name || 'BLE Device',
+        write: async (text) => {
+          const chunkSize = Math.max(1, Math.min(244, parseInt(document.getElementById('cfgBleChunk').value, 10) || 20));
+          const encoder = new TextEncoder();
+          const data = encoder.encode(text + '\n');
+          for (let i = 0; i < data.length; i += chunkSize){
+            const slice = data.slice(i, i + chunkSize);
+            if (tx.properties?.writeWithoutResponse && tx.writeValueWithoutResponse){
+              await tx.writeValueWithoutResponse(slice);
+            } else if (tx.writeValueWithResponse){
+              await tx.writeValueWithResponse(slice);
+            } else {
+              await tx.writeValue(slice);
+            }
+          }
+        }
+      };
+    },
+    disconnect: () => {
+      try{ transports.ble._device?.gatt?.disconnect(); }catch(_){}
+      transports.ble._device = null; transports.ble._server = null;
+      transports.ble._tx = null; transports.ble._rx = null;
+    }
+  },
+  serial: {
+    label: 'Web Serial (SPP)',
+    supported: () => 'serial' in navigator,
+    _port: null, _writer: null, _reader: null, _closed: false,
+    connect: async () => {
+      const port = await navigator.serial.requestPort();
+      const baud = parseInt(document.getElementById('cfgSerialBaud').value, 10) || 9600;
+      await port.open({ baudRate: baud });
+      const writer = port.writable.getWriter();
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder('utf-8');
+      const eol = document.getElementById('cfgSerialEOL').value === '\\r\\n' ? '\r\n' : '\n';
+
+      transports.serial._port = port;
+      transports.serial._writer = writer;
+      transports.serial._closed = false;
+      transports.serial._eol = eol;
+
+      // Background reader — reads until the port closes.
+      (async () => {
+        let buffer = '';
+        while (!transports.serial._closed && port.readable){
+          const reader = port.readable.getReader();
+          transports.serial._reader = reader;
+          try{
+            while (true){
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (value){
+                buffer += decoder.decode(value, { stream: true });
+                let idx;
+                while ((idx = buffer.indexOf('\n')) >= 0){
+                  const line = buffer.slice(0, idx).replace(/\r$/, '');
+                  buffer = buffer.slice(idx + 1);
+                  if (line.length) addMessage('recv', line, 'Serial');
+                }
+              }
+            }
+          }catch(e){ console.warn('reader error', e); }
+          finally{ try{ reader.releaseLock(); }catch(_){} }
+        }
+      })();
+
+      return {
+        name: 'Serial @' + baud,
+        write: async (text) => {
+          await writer.write(encoder.encode(text + eol));
+        }
+      };
+    },
+    disconnect: async () => {
+      transports.serial._closed = true;
+      try{ await transports.serial._reader?.cancel(); }catch(_){}
+      try{ transports.serial._reader?.releaseLock(); }catch(_){}
+      try{ await transports.serial._writer?.close(); }catch(_){}
+      try{ await transports.serial._port?.close(); }catch(_){}
+      transports.serial._port = null; transports.serial._writer = null; transports.serial._reader = null;
+    }
+  }
+};
+
+let activeTransport = null;
+let activeTransportKey = null;
+let connected = false;
+
+function setStatus(state, text){
+  const dot = document.getElementById('statusDot');
+  const st = document.getElementById('statusText');
+  dot.className = 'dot' + (state === 'on' ? ' on' : state === 'wait' ? ' wait' : '');
+  st.textContent = text;
+}
+
+function onTransportChange(){
+  const key = document.getElementById('transportSel').value;
+  const bleCfg = document.getElementById('bleConfig');
+  const serCfg = document.getElementById('serialConfig');
+  bleCfg.classList.toggle('hidden', key !== 'ble');
+  serCfg.classList.toggle('hidden', key !== 'serial');
+  const supported = transports[key].supported();
+  if (!supported){
+    document.getElementById('featureBanner').className = 'banner warn';
+    document.getElementById('featureBanner').textContent =
+      `⚠️ ${transports[key].label} not supported in this browser. Try Chrome/Edge on desktop (Serial) or Android (Bluetooth).`;
+  } else {
+    document.getElementById('featureBanner').className = 'banner';
+    document.getElementById('featureBanner').textContent = '';
+  }
+}
+
+async function connect(){
+  const key = document.getElementById('transportSel').value;
+  const t = transports[key];
+  if (!t.supported()){
+    showToast('⚠️ Not supported'); return;
+  }
+  try{
+    setStatus('wait', 'Connecting…');
+    const conn = await t.connect();
+    activeTransport = conn;
+    activeTransportKey = key;
+    connected = true;
+    document.getElementById('btnConnect').disabled = true;
+    document.getElementById('btnDisconnect').disabled = false;
+    document.getElementById('transportSel').disabled = true;
+    setStatus('on', 'Connected: ' + (conn.name || t.label));
+    addMessage('sys', `Connected via ${t.label}`, 'System');
+  }catch(err){
+    console.error(err);
+    setStatus('', 'Disconnected');
+    showToast('❌ ' + (err.message || 'Connect failed'));
+  }
+}
+
+async function disconnect(){
+  if (!activeTransportKey) return;
+  try{ await transports[activeTransportKey].disconnect(); }catch(_){}
+  activeTransport = null; activeTransportKey = null; connected = false;
+  document.getElementById('btnConnect').disabled = false;
+  document.getElementById('btnDisconnect').disabled = true;
+  document.getElementById('transportSel').disabled = false;
+  setStatus('', 'Disconnected');
+  addMessage('sys', 'Disconnected', 'System');
+}
+
+async function transmit(text){
+  if (!connected || !activeTransport){
+    showToast('⚠️ Not connected'); return false;
+  }
+  try{
+    await activeTransport.write(text);
+    addMessage('sent', text, transports[activeTransportKey]?.label || '');
+    return true;
+  }catch(err){
+    console.error(err);
+    showToast('❌ Send failed: ' + (err.message || 'unknown'));
+    addMessage('sys', 'Send failed: ' + (err.message || 'unknown'), 'System');
+    return false;
+  }
+}
+
+function sendMessage(){
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!connected){ showToast('⚠️ Connect first'); return; }
+  transmit(text).then(ok => { if (ok) input.value = ''; });
+}
+
+// ===================== MESSAGE LOG =====================
+let messages = [];
+
+function loadMessages(){
+  try{ const raw = Storage.get('smartnote_bt_messages'); messages = raw ? JSON.parse(raw) : []; if(!Array.isArray(messages)) messages=[]; }
+  catch(e){ messages = []; }
+}
+function saveMessages(){
+  try{ Storage.set('smartnote_bt_messages', JSON.stringify(messages.slice(-200))); }catch(e){}
+}
+
+function addMessage(direction, text, source){
+  const entry = {
+    dir: direction,
+    text: String(text ?? ''),
+    source: source || '',
+    ts: Date.now()
+  };
+  messages.push(entry);
+  if (messages.length > 200) messages = messages.slice(-200);
+  saveMessages();
+  renderMessages();
+}
+
+function renderMessages(){
+  const log = document.getElementById('msgLog');
+  if (!log) return;
+  if (!messages.length){
+    log.innerHTML = '<div class="empty-state"><span class="icon">💬</span><span class="text">No messages</span></div>';
+    return;
+  }
+  log.innerHTML = messages.map(m => {
+    const time = new Date(m.ts).toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    if (m.dir === 'sys'){
+      return `<div class="msg sys"><div class="msg-bubble">${escapeHtml(m.text)}</div></div>`;
+    }
+    const cls = m.dir === 'sent' ? 'sent' : 'recv';
+    const arrow = m.dir === 'sent' ? '▲' : '▼';
+    return `<div class="msg ${cls}">
+      <div class="msg-bubble">${escapeHtml(m.text)}</div>
+      <div class="msg-meta">${arrow} ${time}${m.source ? ' · ' + escapeHtml(m.source) : ''}</div>
+    </div>`;
+  }).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+// ===================== SHORTCUTS =====================
+document.addEventListener('keydown', function(e){
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveNote(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n'){ e.preventDefault(); newNote(); }
+});
+
+// ===================== INIT =====================
+loadNotes();
+loadMessages();
+renderNotesList();
+renderMessages();
+if (notes.length > 0) openNote(notes[0].id);
+else updateStats();
+onTransportChange();
+
+if (!Storage.available()){
+  showToast('⚠️ Storage unavailable — session only');
+}
+
+// Register service worker (best-effort; failure is non-fatal).
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed', err));
+  });
+}
+</script>
+</body>
+</html>'''
+
+
+def main(argv: list[str]) -> int:
+    out_dir = Path(argv[1]) if len(argv) > 1 else OUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "index.html").write_text(HTML, encoding="utf-8")
+    (out_dir / "manifest.webmanifest").write_text(MANIFEST, encoding="utf-8")
+    (out_dir / "sw.js").write_text(SW_JS, encoding="utf-8")
+    for f in ("index.html", "manifest.webmanifest", "sw.js"):
+        p = out_dir / f
+        log.info("Wrote %s (%.1f KB)", p, p.stat().st_size / 1024)
+    print("╔══════════════════════════════════════════╗")
+    print("║  📡 SmartNote BT — Messenger            ║")
+    print("║  📝 www/index.html + manifest + sw.js   ║")
+    print("╚══════════════════════════════════════════╝")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv))

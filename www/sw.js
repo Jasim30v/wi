@@ -1,5 +1,5 @@
-// SmartNote BT — service worker: cache-first, network-fallback for app shell.
-const CACHE = 'smartnote-bt-v1';
+// NetPulse — service worker: cache-first, network-fallback for app shell.
+const CACHE = 'netpulse-v1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

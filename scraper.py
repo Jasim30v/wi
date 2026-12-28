@@ -342,7 +342,7 @@ function switchTab(which){
   }
 }
 
-// ===================== RESULTS (replaces notes) =====================
+// ===================== RESULTS =====================
 let results = [], currentResultId = null, currentColor = '#c9a84c', saveTimeout = null;
 
 function loadResults(){
@@ -462,7 +462,6 @@ function showToast(msg){
 }
 
 // ===================== SPEED TEST CORE =====================
-// Targets: auto = Cloudflare speed test endpoint (small cached payload), custom = user URL.
 const targets = {
   auto: {
     label: 'Cloudflare (auto)',
@@ -540,7 +539,7 @@ async function measureDownload(urlFn, budgetMb, signal){
 async function measureUpload(urlFn, budgetMb, signal){
   const url = urlFn();
   const bytes = Math.floor(budgetMb * 1024 * 1024);
-  const payload = new Uint8Array(Math.min(bytes, 2 * 1024 * 1024)); // cap at 2MB for upload
+  const payload = new Uint8Array(Math.min(bytes, 2 * 1024 * 1024));
   logMessage('sys', `upload ${payload.length} B → ${url}`, 'Up');
   const t0 = performance.now();
   const resp = await fetch(url, { method:'POST', body: payload, cache:'no-store', signal });
@@ -574,7 +573,6 @@ async function runSpeedTest(){
   setStatus('wait', 'Running…');
   logMessage('sys', `▶ speed test via ${t.label}`, 'System');
 
-  // Ensure we have a slot to write into.
   if (!currentResultId) newResult();
   const slot = results.find(n => n.id === currentResultId);
   if (slot && !slot.title) slot.title = (document.getElementById('testLabel').value || 'Run') + ' — ' + new Date().toLocaleTimeString();
@@ -584,17 +582,14 @@ async function runSpeedTest(){
   const metrics = { ping:null, jitter:null, down:null, up:null };
 
   try{
-    // 1) ping / jitter
     const pingUrl = typeof t.ping === 'function' ? t.ping() : t.ping;
     const p = await measurePing(pingUrl, samples, abortCtrl.signal);
     metrics.ping = p.ping; metrics.jitter = p.jitter;
     updateStats(metrics);
 
-    // 2) download
     const down = await measureDownload(t.down, budget, abortCtrl.signal);
     metrics.down = down.mbps; updateStats(metrics);
 
-    // 3) upload
     try{
       const up = await measureUpload(t.up, budget, abortCtrl.signal);
       metrics.up = up.mbps;
@@ -603,7 +598,6 @@ async function runSpeedTest(){
     }
     updateStats(metrics);
 
-    // Commit
     if (slot){
       slot.metrics = metrics;
       slot.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -687,7 +681,6 @@ if (results.length > 0) openResult(results[0].id);
 else updateStats({});
 onTargetChange();
 
-// Show connection hint if available (informational only).
 try{
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (conn){
@@ -707,7 +700,6 @@ if (!Storage.available()){
   showToast('⚠️ Storage unavailable — session only');
 }
 
-// Register service worker (best-effort; failure is non-fatal).
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed', err));
@@ -719,12 +711,25 @@ if ('serviceWorker' in navigator){
 
 
 def main(argv: list[str]) -> int:
-    out_dir = Path(argv[1]) if len(argv) > 1 else OUT_DIR
+    out_dir = (Path(argv[1]) if len(argv) > 1 else OUT_DIR).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.html").write_text(HTML, encoding="utf-8")
-    (out_dir / "manifest.webmanifest").write_text(MANIFEST, encoding="utf-8")
-    (out_dir / "sw.js").write_text(SW_JS, encoding="utf-8")
-    for f in ("index.html", "manifest.webmanifest", "sw.js"):
+
+    targets = {
+        "index.html": HTML,
+        "manifest.webmanifest": MANIFEST,
+        "sw.js": SW_JS,
+    }
+    for name, content in targets.items():
+        p = out_dir / name
+        p.write_text(content, encoding="utf-8")
+
+    missing = [n for n in targets if not (out_dir / n).is_file()]
+    empty = [n for n in targets if (out_dir / n).is_file() and (out_dir / n).stat().st_size == 0]
+    if missing or empty:
+        raise RuntimeError(f"Build validation failed — missing={missing} empty={empty}")
+
+    print(f"OUT_DIR = {out_dir}")
+    for f in targets:
         p = out_dir / f
         log.info("Wrote %s (%.1f KB)", p, p.stat().st_size / 1024)
     print("╔══════════════════════════════════════════╗")

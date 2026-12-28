@@ -1,0 +1,19 @@
+{
+  "name": "SmartNote Pro — BT Messenger",
+  "short_name": "SmartNote BT",
+  "description": "Notes + Bluetooth/Serial messenger. Offline-capable PWA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#c9a84c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgZmlsbD0iIzAwMCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOTYiIHI9IjcwIiBmaWxsPSIjMGQwZDBkIiBzdHJva2U9IiNjOWE4NGMiIHN0cm9rZS13aWR0aD0iNCIvPjx0ZXh0IHg9Ijk2IiB5PSIxMTgiIGZvbnQtc2l6ZT0iNzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjOWE4NGMiPuiuijwvdGV4dD48L3N2Zz4=",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

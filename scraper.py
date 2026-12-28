@@ -7,14 +7,14 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
 )
-log = logging.getLogger("smartnote-bt")
+log = logging.getLogger("netpulse-bt")
 
 OUT_DIR = Path("www")
 
 MANIFEST = r'''{
-  "name": "SmartNote Pro — BT Messenger",
-  "short_name": "SmartNote BT",
-  "description": "Notes + Bluetooth/Serial messenger. Offline-capable PWA.",
+  "name": "NetPulse — Network Speed Test",
+  "short_name": "NetPulse",
+  "description": "Offline-capable PWA network speed tester: latency, jitter, download, upload.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -23,7 +23,7 @@ MANIFEST = r'''{
   "theme_color": "#c9a84c",
   "icons": [
     {
-      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgZmlsbD0iIzAwMCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOTYiIHI9IjcwIiBmaWxsPSIjMGQwZDBkIiBzdHJva2U9IiNjOWE4NGMiIHN0cm9rZS13aWR0aD0iNCIvPjx0ZXh0IHg9Ijk2IiB5PSIxMTgiIGZvbnQtc2l6ZT0iNzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjOWE4NGMiPuiuijwvdGV4dD48L3N2Zz4=",
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgZmlsbD0iIzAwMCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOTYiIHI9IjcwIiBmaWxsPSIjMGQwZDBkIiBzdHJva2U9IiNjOWE4NGMiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik05NiA1MHY2MGwzNC0yMCIgc3Ryb2tlPSIjYzlhODRjIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOTYiIHI9IjYiIGZpbGw9IiNjOWE4NGMiLz48L3N2Zz4=",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
@@ -32,8 +32,8 @@ MANIFEST = r'''{
 }
 '''
 
-SW_JS = r'''// SmartNote BT — service worker: cache-first, network-fallback for app shell.
-const CACHE = 'smartnote-bt-v1';
+SW_JS = r'''// NetPulse — service worker: cache-first, network-fallback for app shell.
+const CACHE = 'netpulse-v1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -70,7 +70,7 @@ HTML = r'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>SmartNote BT — Messenger</title>
+<title>NetPulse — Speed Test</title>
 <style>
 :root{
   --bg:#000; --surface:#080808; --card:#0d0d0d; --border:#1a1a1a;
@@ -210,35 +210,35 @@ h3.section-title{font-size:10px; letter-spacing:4px; color:var(--text-dim); text
   <div class="header">
     <div class="logo-container">
       <div class="logo-ring"></div><div class="logo-ring2"></div>
-      <div class="logo-core">📡</div>
+      <div class="logo-core">📶</div>
     </div>
-    <h1 class="title">SMARTNOTE BT</h1>
-    <p class="subtitle">✦ Bluetooth Messenger ✦</p>
+    <h1 class="title">NETPULSE</h1>
+    <p class="subtitle">✦ Network Speed Test ✦</p>
   </div>
 
   <div class="banner" id="featureBanner"></div>
 
   <div class="tabs" role="tablist">
-    <button class="tab active" id="tabNotes" onclick="switchTab('notes')" role="tab">📝 Notes</button>
-    <button class="tab" id="tabMsg" onclick="switchTab('msg')" role="tab">📡 Messenger</button>
+    <button class="tab active" id="tabTest" onclick="switchTab('test')" role="tab">⚡ Speed Test</button>
+    <button class="tab" id="tabHist" onclick="switchTab('hist')" role="tab">📊 History</button>
   </div>
 
   <div class="card">
-    <!-- ===== NOTES PANEL ===== -->
-    <div id="panelNotes">
+    <!-- ===== SPEED TEST PANEL ===== -->
+    <div id="panelTest">
       <div class="notes-section">
         <div class="notes-header">
-          <span class="notes-title">✦ My Notes</span>
-          <button class="btn-new" onclick="newNote()">+ New</button>
+          <span class="notes-title">✦ Recent Runs</span>
+          <button class="btn-new" onclick="runSpeedTest()">+ Run</button>
         </div>
         <div class="search-bar">
-          <input class="search-input" id="searchInput" placeholder="🔍 Search..." oninput="renderNotesList()">
+          <input class="search-input" id="searchInput" placeholder="🔍 Filter history..." oninput="renderHistoryList()">
         </div>
-        <div id="notesList"></div>
+        <div id="historyList"></div>
       </div>
       <div class="editor-section">
         <div class="editor-header">
-          <input class="title-input" id="noteTitle" placeholder="Note title..." oninput="autoSave()">
+          <input class="title-input" id="testLabel" placeholder="Run label (optional)..." oninput="autoSaveLabel()">
           <div class="color-picker">
             <span class="color-dot active" style="background:#c9a84c" data-color="#c9a84c" onclick="setColor('#c9a84c',this)"></span>
             <span class="color-dot" style="background:#ff6b6b" data-color="#ff6b6b" onclick="setColor('#ff6b6b',this)"></span>
@@ -247,88 +247,63 @@ h3.section-title{font-size:10px; letter-spacing:4px; color:var(--text-dim); text
             <span class="color-dot" style="background:#c26bff" data-color="#c26bff" onclick="setColor('#c26bff',this)"></span>
           </div>
         </div>
-        <textarea class="editor-textarea" id="noteContent" placeholder="Start writing..." oninput="autoSave()"></textarea>
+        <textarea class="editor-textarea" id="testNotes" placeholder="Notes about this run..." oninput="autoSaveNotes()"></textarea>
         <div class="stats-bar">
-          <div class="stat"><span class="stat-val" id="wordCount">0</span>Words</div>
-          <div class="stat"><span class="stat-val" id="charCount">0</span>Chars</div>
-          <div class="stat"><span class="stat-val" id="lineCount">0</span>Lines</div>
-          <div class="stat"><span class="stat-val" id="readTime">0s</span>Read</div>
+          <div class="stat"><span class="stat-val" id="pingVal">--</span>ms</div>
+          <div class="stat"><span class="stat-val" id="jitterVal">--</span>ms</div>
+          <div class="stat"><span class="stat-val" id="downVal">--</span>Mbps</div>
+          <div class="stat"><span class="stat-val" id="upVal">--</span>Mbps</div>
         </div>
         <div class="action-buttons">
-          <button class="btn-action btn-save" onclick="saveNote()">💾 Save</button>
-          <button class="btn-action" onclick="sendCurrentNote()">📡 Send Note</button>
-          <button class="btn-action" onclick="duplicateNote()">📋 Duplicate</button>
-          <button class="btn-action" onclick="deleteCurrentNote()">🗑 Delete</button>
+          <button class="btn-action btn-save" onclick="runSpeedTest()">⚡ Run Test</button>
+          <button class="btn-action" onclick="exportResult()">📤 Export</button>
+          <button class="btn-action" onclick="duplicateResult()">📋 Snapshot</button>
+          <button class="btn-action" onclick="deleteCurrentResult()">🗑 Delete</button>
         </div>
       </div>
     </div>
 
-    <!-- ===== MESSENGER PANEL ===== -->
-    <div id="panelMsg" class="panel hidden">
-      <h3 class="section-title">✦ Connection</h3>
+    <!-- ===== HISTORY / LIVE LOG PANEL ===== -->
+    <div id="panelHist" class="panel hidden">
+      <h3 class="section-title">✦ Live Log</h3>
       <div class="conn-row">
-        <select id="transportSel" class="btn" onchange="onTransportChange()" style="flex:1; min-width:140px">
-          <option value="local">Local (same-device)</option>
-          <option value="ble">Web Bluetooth (BLE)</option>
-          <option value="serial">Web Serial (SPP)</option>
+        <select id="targetSel" class="btn" onchange="onTargetChange()" style="flex:1; min-width:140px">
+          <option value="auto">Auto (Cloudflare)</option>
+          <option value="custom">Custom URL…</option>
         </select>
-        <button class="btn primary" id="btnConnect" onclick="connect()">🔌 Connect</button>
-        <button class="btn ghost" id="btnDisconnect" onclick="disconnect()" disabled>✕ Disconnect</button>
+        <button class="btn primary" id="btnRun" onclick="runSpeedTest()">⚡ Run</button>
+        <button class="btn ghost" id="btnAbort" onclick="abortTest()" disabled>✕ Abort</button>
       </div>
       <div class="status">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Disconnected</span>
+        <span id="statusText">Idle</span>
       </div>
 
-      <div id="bleConfig" class="config-grid hidden">
+      <div id="customConfig" class="config-grid hidden">
         <div>
-          <label>Service UUID</label>
-          <input id="cfgBleService" value="6e400001-b5a3-f393-e0a9-e50e24dcca9e">
+          <label>Custom download URL</label>
+          <input id="cfgCustomUrl" placeholder="https://example.com/10mb.bin">
         </div>
         <div>
-          <label>TX Characteristic (write)</label>
-          <input id="cfgBleTx" value="6e400002-b5a3-f393-e0a9-e50e24dcca9e">
+          <label>Byte budget (MB)</label>
+          <input id="cfgBudget" type="number" min="1" max="100" value="10">
         </div>
         <div>
-          <label>RX Characteristic (notify)</label>
-          <input id="cfgBleRx" value="6e400003-b5a3-f393-e0a9-e50e24dcca9e">
-        </div>
-        <div>
-          <label>Chunk size (bytes, 20 = BLE 4.0 safe)</label>
-          <input id="cfgBleChunk" type="number" min="1" max="244" value="20">
-        </div>
-      </div>
-
-      <div id="serialConfig" class="config-grid hidden">
-        <div>
-          <label>Baud rate</label>
-          <select id="cfgSerialBaud">
-            <option value="9600" selected>9600</option>
-            <option value="19200">19200</option>
-            <option value="38400">38400</option>
-            <option value="57600">57600</option>
-            <option value="115200">115200</option>
-          </select>
-        </div>
-        <div>
-          <label>Line ending</label>
-          <select id="cfgSerialEOL">
-            <option value="\n" selected>LF (\n)</option>
-            <option value="\r\n">CRLF (\r\n)</option>
-          </select>
+          <label>Samples (ping)</label>
+          <input id="cfgSamples" type="number" min="3" max="20" value="8">
         </div>
       </div>
 
       <div class="msg-log" id="msgLog"></div>
 
       <div class="composer">
-        <textarea id="msgInput" placeholder="Type message..." onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();sendMessage();}"></textarea>
-        <button class="btn primary" onclick="sendMessage()" aria-label="Send">➤</button>
+        <textarea id="msgInput" placeholder="Console note (Ctrl+Enter to log)..." onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();sendLogNote();}"></textarea>
+        <button class="btn primary" onclick="sendLogNote()" aria-label="Log">➤</button>
       </div>
     </div>
   </div>
 
-  <p class="footer"><span>◆</span> SmartNote BT <span>◆</span> Notes · Messenger <span>◆</span></p>
+  <p class="footer"><span>◆</span> NetPulse <span>◆</span> Ping · Jitter · Down · Up <span>◆</span></p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -354,270 +329,160 @@ function escapeHtml(s){
 
 // ===================== TAB SWITCH =====================
 function switchTab(which){
-  const notesTab = document.getElementById('tabNotes');
-  const msgTab = document.getElementById('tabMsg');
-  const panelNotes = document.getElementById('panelNotes');
-  const panelMsg = document.getElementById('panelMsg');
-  if (which === 'notes'){
-    notesTab.classList.add('active'); msgTab.classList.remove('active');
-    panelNotes.classList.remove('hidden'); panelMsg.classList.add('hidden');
+  const testTab = document.getElementById('tabTest');
+  const histTab = document.getElementById('tabHist');
+  const panelTest = document.getElementById('panelTest');
+  const panelHist = document.getElementById('panelHist');
+  if (which === 'test'){
+    testTab.classList.add('active'); histTab.classList.remove('active');
+    panelTest.classList.remove('hidden'); panelHist.classList.add('hidden');
   } else {
-    msgTab.classList.add('active'); notesTab.classList.remove('active');
-    panelMsg.classList.remove('hidden'); panelNotes.classList.add('hidden');
+    histTab.classList.add('active'); testTab.classList.remove('active');
+    panelHist.classList.remove('hidden'); panelTest.classList.add('hidden');
   }
 }
 
-// ===================== NOTES (unchanged core) =====================
-let notes = [], currentNoteId = null, currentColor = '#c9a84c', saveTimeout = null;
+// ===================== RESULTS (replaces notes) =====================
+let results = [], currentResultId = null, currentColor = '#c9a84c', saveTimeout = null;
 
-function loadNotes(){
-  try{ const raw = Storage.get('smartnotes'); notes = raw ? JSON.parse(raw) : []; if(!Array.isArray(notes)) notes=[]; }
-  catch(e){ console.warn('notes load failed', e); notes = []; }
+function loadResults(){
+  try{ const raw = Storage.get('netpulse_results'); results = raw ? JSON.parse(raw) : []; if(!Array.isArray(results)) results=[]; }
+  catch(e){ console.warn('results load failed', e); results = []; }
 }
-function saveNotes(){ try{ Storage.set('smartnotes', JSON.stringify(notes)); }catch(e){} }
+function saveResults(){ try{ Storage.set('netpulse_results', JSON.stringify(results)); }catch(e){} }
 
-function renderNotesList(){
+function renderHistoryList(){
   const term = (document.getElementById('searchInput').value || '').toLowerCase();
-  const list = document.getElementById('notesList');
-  const filtered = notes.filter(n =>
-    (n.title||'').toLowerCase().includes(term) || (n.content||'').toLowerCase().includes(term));
+  const list = document.getElementById('historyList');
+  const filtered = results.filter(n =>
+    (n.title||'').toLowerCase().includes(term) ||
+    (n.notes||'').toLowerCase().includes(term));
   if (!filtered.length){
-    list.innerHTML = '<div class="empty-state"><span class="icon">📭</span><span class="text">No notes</span></div>';
+    list.innerHTML = '<div class="empty-state"><span class="icon">📊</span><span class="text">No runs yet</span></div>';
     return;
   }
   list.innerHTML = filtered.map(n => {
-    const words = (n.content||'').split(/\s+/).filter(Boolean).length;
-    const safeTitle = escapeHtml(n.title || 'Untitled');
+    const safeTitle = escapeHtml(n.title || 'Untitled run');
     const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(n.color||'') ? n.color : '#c9a84c';
     const safeId = escapeHtml(n.id);
-    return `<div class="note-item ${n.id===currentNoteId?'active':''}" onclick="openNote('${safeId}')">
+    const down = n.metrics?.down ? Number(n.metrics.down).toFixed(1) : '--';
+    const ping = n.metrics?.ping ? Number(n.metrics.ping).toFixed(0) : '--';
+    return `<div class="note-item ${n.id===currentResultId?'active':''}" onclick="openResult('${safeId}')">
       <div class="note-info">
         <div class="note-title-text"><span class="note-color" style="background:${safeColor}"></span>${safeTitle}</div>
-        <div class="note-meta"><span>${escapeHtml(n.date||'')}</span><span>${words} words</span></div>
+        <div class="note-meta"><span>${escapeHtml(n.date||'')}</span><span>${ping}ms · ${down}Mbps</span></div>
       </div>
-      <button class="btn-delete" onclick="event.stopPropagation();deleteNote('${safeId}')">🗑</button>
+      <button class="btn-delete" onclick="event.stopPropagation();deleteResult('${safeId}')">🗑</button>
     </div>`;
   }).join('');
 }
 
-function newNote(){
-  const note = { id: String(Date.now())+'-'+Math.floor(Math.random()*1000), title:'', content:'', color:'#c9a84c',
-    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) };
-  notes.unshift(note); saveNotes(); openNote(note.id); renderNotesList(); showToast('✨ New note');
+function newResult(){
+  const r = { id: String(Date.now())+'-'+Math.floor(Math.random()*1000), title:'', notes:'', color:'#c9a84c',
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    metrics: { ping:null, jitter:null, down:null, up:null } };
+  results.unshift(r); saveResults(); openResult(r.id); renderHistoryList(); showToast('✨ New run slot');
+  return r;
 }
-function openNote(id){
-  const note = notes.find(n => n.id === id); if (!note) return;
-  currentNoteId = id;
-  document.getElementById('noteTitle').value = note.title || '';
-  document.getElementById('noteContent').value = note.content || '';
-  currentColor = note.color || '#c9a84c';
+function openResult(id){
+  const r = results.find(n => n.id === id); if (!r) return;
+  currentResultId = id;
+  document.getElementById('testLabel').value = r.title || '';
+  document.getElementById('testNotes').value = r.notes || '';
+  currentColor = r.color || '#c9a84c';
   document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('active', d.dataset.color === currentColor));
-  updateStats(); renderNotesList();
+  updateStats(r.metrics || {});
+  renderHistoryList();
 }
 function setColor(color, el){
   currentColor = color;
   document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
-  el.classList.add('active'); autoSave();
+  el.classList.add('active'); autoSaveLabel();
 }
-function autoSave(){
-  if (!currentNoteId) return;
+function autoSaveLabel(){
+  if (!currentResultId) return;
   clearTimeout(saveTimeout);
   saveTimeout = setTimeout(() => {
-    const note = notes.find(n => n.id === currentNoteId); if (!note) return;
-    note.title = document.getElementById('noteTitle').value;
-    note.content = document.getElementById('noteContent').value;
-    note.color = currentColor;
-    note.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-    saveNotes(); updateStats(); renderNotesList();
+    const r = results.find(n => n.id === currentResultId); if (!r) return;
+    r.title = document.getElementById('testLabel').value;
+    r.color = currentColor;
+    r.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    saveResults(); renderHistoryList();
   }, 500);
 }
-function saveNote(){
+function autoSaveNotes(){
+  if (!currentResultId) return;
   clearTimeout(saveTimeout);
-  const note = notes.find(n => n.id === currentNoteId);
-  if (note){
-    note.title = document.getElementById('noteTitle').value;
-    note.content = document.getElementById('noteContent').value;
-    note.color = currentColor;
-    saveNotes();
-  }
-  renderNotesList(); showToast('✅ Saved');
+  saveTimeout = setTimeout(() => {
+    const r = results.find(n => n.id === currentResultId); if (!r) return;
+    r.notes = document.getElementById('testNotes').value;
+    r.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    saveResults(); renderHistoryList();
+  }, 500);
 }
-function deleteNote(id){
-  if (!confirm('Delete this note?')) return;
-  notes = notes.filter(n => n.id !== id); saveNotes();
-  if (currentNoteId === id){ currentNoteId = null; document.getElementById('noteTitle').value=''; document.getElementById('noteContent').value=''; }
-  renderNotesList(); showToast('🗑 Deleted');
+function deleteResult(id){
+  if (!confirm('Delete this run?')) return;
+  results = results.filter(n => n.id !== id); saveResults();
+  if (currentResultId === id){ currentResultId = null;
+    document.getElementById('testLabel').value=''; document.getElementById('testNotes').value='';
+    updateStats({}); }
+  renderHistoryList(); showToast('🗑 Deleted');
 }
-function deleteCurrentNote(){ if (currentNoteId) deleteNote(currentNoteId); else showToast('⚠️ No note'); }
-function duplicateNote(){
-  if (!currentNoteId) return showToast('⚠️ No note');
-  const orig = notes.find(n => n.id === currentNoteId); if (!orig) return;
-  const dup = {...orig, id: String(Date.now())+'-'+Math.floor(Math.random()*1000), title: (orig.title||'Untitled')+' (Copy)', date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
-  notes.unshift(dup); saveNotes(); openNote(dup.id); renderNotesList(); showToast('📋 Duplicated');
+function deleteCurrentResult(){ if (currentResultId) deleteResult(currentResultId); else showToast('⚠️ No run selected'); }
+function duplicateResult(){
+  if (!currentResultId) return showToast('⚠️ No run');
+  const orig = results.find(n => n.id === currentResultId); if (!orig) return;
+  const dup = {...orig,
+    id: String(Date.now())+'-'+Math.floor(Math.random()*1000),
+    title: (orig.title||'Untitled')+' (Copy)',
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+  results.unshift(dup); saveResults(); openResult(dup.id); renderHistoryList(); showToast('📋 Snapshotted');
 }
-function updateStats(){
-  const content = document.getElementById('noteContent').value || '';
-  const trimmed = content.trim();
-  const words = trimmed ? trimmed.split(/\s+/).length : 0;
-  const chars = content.length;
-  const lines = content ? content.split('\n').length : 0;
-  const readTime = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200 * 60));
-  document.getElementById('wordCount').textContent = words;
-  document.getElementById('charCount').textContent = chars;
-  document.getElementById('lineCount').textContent = lines;
-  document.getElementById('readTime').textContent = readTime + 's';
+function exportResult(){
+  if (!currentResultId) return showToast('⚠️ No run');
+  const r = results.find(n => n.id === currentResultId); if (!r) return;
+  const json = JSON.stringify(r, null, 2);
+  try{
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'netpulse-'+r.id+'.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    showToast('📤 Exported');
+  }catch(e){ showToast('❌ Export failed'); }
 }
-function sendCurrentNote(){
-  if (!currentNoteId) return showToast('⚠️ No note');
-  const note = notes.find(n => n.id === currentNoteId); if (!note) return;
-  const payload = `[NOTE] ${note.title || 'Untitled'}\n${note.content || ''}`;
-  transmit(payload);
+function updateStats(m){
+  document.getElementById('pingVal').textContent  = m.ping   != null ? Number(m.ping).toFixed(0) : '--';
+  document.getElementById('jitterVal').textContent= m.jitter != null ? Number(m.jitter).toFixed(1) : '--';
+  document.getElementById('downVal').textContent  = m.down   != null ? Number(m.down).toFixed(1) : '--';
+  document.getElementById('upVal').textContent    = m.up     != null ? Number(m.up).toFixed(1) : '--';
 }
 function showToast(msg){
   const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// ===================== MESSAGING CORE =====================
-const transports = {
-  local: {
-    label: 'Local (BroadcastChannel)',
-    supported: () => typeof BroadcastChannel !== 'undefined',
-    connect: async () => {
-      const ch = new BroadcastChannel('smartnote-bt');
-      ch.onmessage = (e) => addMessage('recv', e.data?.text || String(e.data), 'Local');
-      transports.local._ch = ch;
-      return { name: 'BroadcastChannel', write: async (text) => { ch.postMessage({ text, from: 'local' }); } };
-    },
-    disconnect: () => { try{ transports.local._ch?.close(); }catch(_){} transports.local._ch = null; }
+// ===================== SPEED TEST CORE =====================
+// Targets: auto = Cloudflare speed test endpoint (small cached payload), custom = user URL.
+const targets = {
+  auto: {
+    label: 'Cloudflare (auto)',
+    ping:  'https://speed.cloudflare.com/__down?bytes=1',
+    down:  (mb) => 'https://speed.cloudflare.com/__down?bytes=' + Math.floor(mb * 1024 * 1024),
+    up:    'https://speed.cloudflare.com/__up',
+    supported: () => true
   },
-  ble: {
-    label: 'Web Bluetooth (BLE)',
-    supported: () => 'bluetooth' in navigator && !!navigator.bluetooth?.requestDevice,
-    _device: null, _server: null, _tx: null, _rx: null,
-    connect: async () => {
-      const serviceUuid = document.getElementById('cfgBleService').value.trim().toLowerCase();
-      const txUuid = document.getElementById('cfgBleTx').value.trim().toLowerCase();
-      const rxUuid = document.getElementById('cfgBleRx').value.trim().toLowerCase();
-      const device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [serviceUuid]
-      });
-      device.addEventListener('gattserverdisconnected', () => {
-        addMessage('sys', 'Device disconnected', 'BLE');
-        disconnect();
-      });
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(serviceUuid);
-      let tx, rx;
-      try{ tx = await service.getCharacteristic(txUuid); }catch(_){ tx = null; }
-      try{ rx = await service.getCharacteristic(rxUuid); }catch(_){ rx = null; }
-      if (!tx) throw new Error('TX characteristic not found: ' + txUuid);
-
-      if (rx){
-        try{
-          await rx.startNotifications();
-          rx.addEventListener('characteristicvaluechanged', (ev) => {
-            const value = ev.target.value;
-            const decoder = new TextDecoder('utf-8');
-            const text = decoder.decode(value);
-            addMessage('recv', text, 'BLE');
-          });
-        }catch(e){ console.warn('notify failed', e); }
-      }
-      transports.ble._device = device;
-      transports.ble._server = server;
-      transports.ble._tx = tx;
-      transports.ble._rx = rx;
-      return {
-        name: device.name || 'BLE Device',
-        write: async (text) => {
-          const chunkSize = Math.max(1, Math.min(244, parseInt(document.getElementById('cfgBleChunk').value, 10) || 20));
-          const encoder = new TextEncoder();
-          const data = encoder.encode(text + '\n');
-          for (let i = 0; i < data.length; i += chunkSize){
-            const slice = data.slice(i, i + chunkSize);
-            if (tx.properties?.writeWithoutResponse && tx.writeValueWithoutResponse){
-              await tx.writeValueWithoutResponse(slice);
-            } else if (tx.writeValueWithResponse){
-              await tx.writeValueWithResponse(slice);
-            } else {
-              await tx.writeValue(slice);
-            }
-          }
-        }
-      };
-    },
-    disconnect: () => {
-      try{ transports.ble._device?.gatt?.disconnect(); }catch(_){}
-      transports.ble._device = null; transports.ble._server = null;
-      transports.ble._tx = null; transports.ble._rx = null;
-    }
-  },
-  serial: {
-    label: 'Web Serial (SPP)',
-    supported: () => 'serial' in navigator,
-    _port: null, _writer: null, _reader: null, _closed: false,
-    connect: async () => {
-      const port = await navigator.serial.requestPort();
-      const baud = parseInt(document.getElementById('cfgSerialBaud').value, 10) || 9600;
-      await port.open({ baudRate: baud });
-      const writer = port.writable.getWriter();
-      const encoder = new TextEncoder();
-      const decoder = new TextDecoder('utf-8');
-      const eol = document.getElementById('cfgSerialEOL').value === '\\r\\n' ? '\r\n' : '\n';
-
-      transports.serial._port = port;
-      transports.serial._writer = writer;
-      transports.serial._closed = false;
-      transports.serial._eol = eol;
-
-      // Background reader — reads until the port closes.
-      (async () => {
-        let buffer = '';
-        while (!transports.serial._closed && port.readable){
-          const reader = port.readable.getReader();
-          transports.serial._reader = reader;
-          try{
-            while (true){
-              const { value, done } = await reader.read();
-              if (done) break;
-              if (value){
-                buffer += decoder.decode(value, { stream: true });
-                let idx;
-                while ((idx = buffer.indexOf('\n')) >= 0){
-                  const line = buffer.slice(0, idx).replace(/\r$/, '');
-                  buffer = buffer.slice(idx + 1);
-                  if (line.length) addMessage('recv', line, 'Serial');
-                }
-              }
-            }
-          }catch(e){ console.warn('reader error', e); }
-          finally{ try{ reader.releaseLock(); }catch(_){} }
-        }
-      })();
-
-      return {
-        name: 'Serial @' + baud,
-        write: async (text) => {
-          await writer.write(encoder.encode(text + eol));
-        }
-      };
-    },
-    disconnect: async () => {
-      transports.serial._closed = true;
-      try{ await transports.serial._reader?.cancel(); }catch(_){}
-      try{ transports.serial._reader?.releaseLock(); }catch(_){}
-      try{ await transports.serial._writer?.close(); }catch(_){}
-      try{ await transports.serial._port?.close(); }catch(_){}
-      transports.serial._port = null; transports.serial._writer = null; transports.serial._reader = null;
-    }
+  custom: {
+    label: 'Custom URL',
+    ping:  () => document.getElementById('cfgCustomUrl').value.trim(),
+    down: (mb) => document.getElementById('cfgCustomUrl').value.trim(),
+    up:    () => document.getElementById('cfgCustomUrl').value.trim(),
+    supported: () => !!document.getElementById('cfgCustomUrl').value.trim()
   }
 };
 
-let activeTransport = null;
-let activeTransportKey = null;
-let connected = false;
+let activeTargetKey = 'auto';
+let running = false;
+let abortCtrl = null;
 
 function setStatus(state, text){
   const dot = document.getElementById('statusDot');
@@ -626,111 +491,170 @@ function setStatus(state, text){
   st.textContent = text;
 }
 
-function onTransportChange(){
-  const key = document.getElementById('transportSel').value;
-  const bleCfg = document.getElementById('bleConfig');
-  const serCfg = document.getElementById('serialConfig');
-  bleCfg.classList.toggle('hidden', key !== 'ble');
-  serCfg.classList.toggle('hidden', key !== 'serial');
-  const supported = transports[key].supported();
-  if (!supported){
-    document.getElementById('featureBanner').className = 'banner warn';
-    document.getElementById('featureBanner').textContent =
-      `⚠️ ${transports[key].label} not supported in this browser. Try Chrome/Edge on desktop (Serial) or Android (Bluetooth).`;
-  } else {
-    document.getElementById('featureBanner').className = 'banner';
-    document.getElementById('featureBanner').textContent = '';
-  }
+function onTargetChange(){
+  const key = document.getElementById('targetSel').value;
+  activeTargetKey = key;
+  document.getElementById('customConfig').classList.toggle('hidden', key !== 'custom');
 }
 
-async function connect(){
-  const key = document.getElementById('transportSel').value;
-  const t = transports[key];
-  if (!t.supported()){
-    showToast('⚠️ Not supported'); return;
+async function timedFetch(url, opts){
+  const t0 = performance.now();
+  const resp = await fetch(url, opts);
+  const blob = await resp.blob();
+  const t1 = performance.now();
+  return { ms: t1 - t0, bytes: blob.size, status: resp.status };
+}
+
+async function measurePing(url, samples, signal){
+  const times = [];
+  for (let i = 0; i < samples; i++){
+    if (signal?.aborted) break;
+    try{
+      const t0 = performance.now();
+      await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(),
+                  { method:'GET', cache:'no-store', signal });
+      const dt = performance.now() - t0;
+      times.push(dt);
+      logMessage('sys', `ping sample ${i+1}: ${dt.toFixed(1)}ms`, 'Ping');
+    }catch(e){ logMessage('sys', 'ping sample failed: ' + e.message, 'Ping'); }
   }
+  if (!times.length) return { ping: null, jitter: null };
+  const sorted = [...times].sort((a,b)=>a-b);
+  const median = sorted[Math.floor(sorted.length/2)];
+  let jsum = 0, jn = 0;
+  for (let i = 1; i < times.length; i++){ jsum += Math.abs(times[i]-times[i-1]); jn++; }
+  return { ping: median, jitter: jn ? jsum / jn : 0 };
+}
+
+async function measureDownload(urlFn, budgetMb, signal){
+  const url = urlFn(budgetMb);
+  logMessage('sys', `download ${budgetMb}MB from ${url}`, 'Down');
+  const { ms, bytes, status } = await timedFetch(url, { cache:'no-store', signal });
+  if (status >= 400) throw new Error('HTTP ' + status);
+  const secs = ms / 1000;
+  const mbps = (bytes * 8) / (secs * 1e6);
+  logMessage('sys', `download ${bytes} B in ${ms.toFixed(0)} ms → ${mbps.toFixed(2)} Mbps`, 'Down');
+  return { mbps, bytes, ms };
+}
+
+async function measureUpload(urlFn, budgetMb, signal){
+  const url = urlFn();
+  const bytes = Math.floor(budgetMb * 1024 * 1024);
+  const payload = new Uint8Array(Math.min(bytes, 2 * 1024 * 1024)); // cap at 2MB for upload
+  logMessage('sys', `upload ${payload.length} B → ${url}`, 'Up');
+  const t0 = performance.now();
+  const resp = await fetch(url, { method:'POST', body: payload, cache:'no-store', signal });
+  const t1 = performance.now();
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const ms = t1 - t0;
+  const mbps = (payload.length * 8) / ((ms / 1000) * 1e6);
+  logMessage('sys', `upload ${payload.length} B in ${ms.toFixed(0)} ms → ${mbps.toFixed(2)} Mbps`, 'Up');
+  return { mbps, bytes: payload.length, ms };
+}
+
+function abortTest(){
+  try{ abortCtrl?.abort(); }catch(_){}
+  running = false;
+  document.getElementById('btnRun').disabled = false;
+  document.getElementById('btnAbort').disabled = true;
+  setStatus('', 'Aborted');
+  logMessage('sys', 'Test aborted by user', 'System');
+}
+
+async function runSpeedTest(){
+  if (running) return;
+  const key = activeTargetKey;
+  const t = targets[key];
+  if (!t.supported()){ showToast('⚠️ Target not configured'); return; }
+
+  running = true;
+  abortCtrl = new AbortController();
+  document.getElementById('btnRun').disabled = true;
+  document.getElementById('btnAbort').disabled = false;
+  setStatus('wait', 'Running…');
+  logMessage('sys', `▶ speed test via ${t.label}`, 'System');
+
+  // Ensure we have a slot to write into.
+  if (!currentResultId) newResult();
+  const slot = results.find(n => n.id === currentResultId);
+  if (slot && !slot.title) slot.title = (document.getElementById('testLabel').value || 'Run') + ' — ' + new Date().toLocaleTimeString();
+
+  const samples = Math.max(3, Math.min(20, parseInt(document.getElementById('cfgSamples').value, 10) || 8));
+  const budget  = Math.max(1, Math.min(100, parseInt(document.getElementById('cfgBudget').value, 10) || 10));
+  const metrics = { ping:null, jitter:null, down:null, up:null };
+
   try{
-    setStatus('wait', 'Connecting…');
-    const conn = await t.connect();
-    activeTransport = conn;
-    activeTransportKey = key;
-    connected = true;
-    document.getElementById('btnConnect').disabled = true;
-    document.getElementById('btnDisconnect').disabled = false;
-    document.getElementById('transportSel').disabled = true;
-    setStatus('on', 'Connected: ' + (conn.name || t.label));
-    addMessage('sys', `Connected via ${t.label}`, 'System');
+    // 1) ping / jitter
+    const pingUrl = typeof t.ping === 'function' ? t.ping() : t.ping;
+    const p = await measurePing(pingUrl, samples, abortCtrl.signal);
+    metrics.ping = p.ping; metrics.jitter = p.jitter;
+    updateStats(metrics);
+
+    // 2) download
+    const down = await measureDownload(t.down, budget, abortCtrl.signal);
+    metrics.down = down.mbps; updateStats(metrics);
+
+    // 3) upload
+    try{
+      const up = await measureUpload(t.up, budget, abortCtrl.signal);
+      metrics.up = up.mbps;
+    }catch(e){
+      logMessage('sys', 'upload failed (skipped): ' + e.message, 'Up');
+    }
+    updateStats(metrics);
+
+    // Commit
+    if (slot){
+      slot.metrics = metrics;
+      slot.date = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      saveResults(); renderHistoryList();
+    }
+    setStatus('on', `Done — ping ${metrics.ping?.toFixed(0) ?? '--'}ms · ↓${metrics.down?.toFixed(1) ?? '--'} · ↑${metrics.up?.toFixed(1) ?? '--'}`);
+    logMessage('sys', `✅ result: ping=${metrics.ping?.toFixed(1)}ms jitter=${metrics.jitter?.toFixed(1)}ms down=${metrics.down?.toFixed(2)}Mbps up=${metrics.up?.toFixed(2)}Mbps`, 'System');
   }catch(err){
     console.error(err);
-    setStatus('', 'Disconnected');
-    showToast('❌ ' + (err.message || 'Connect failed'));
+    setStatus('', 'Failed');
+    logMessage('sys', '❌ test failed: ' + (err.message || 'unknown'), 'System');
+    showToast('❌ ' + (err.message || 'Test failed'));
+  }finally{
+    running = false;
+    document.getElementById('btnRun').disabled = false;
+    document.getElementById('btnAbort').disabled = true;
   }
 }
 
-async function disconnect(){
-  if (!activeTransportKey) return;
-  try{ await transports[activeTransportKey].disconnect(); }catch(_){}
-  activeTransport = null; activeTransportKey = null; connected = false;
-  document.getElementById('btnConnect').disabled = false;
-  document.getElementById('btnDisconnect').disabled = true;
-  document.getElementById('transportSel').disabled = false;
-  setStatus('', 'Disconnected');
-  addMessage('sys', 'Disconnected', 'System');
-}
-
-async function transmit(text){
-  if (!connected || !activeTransport){
-    showToast('⚠️ Not connected'); return false;
-  }
-  try{
-    await activeTransport.write(text);
-    addMessage('sent', text, transports[activeTransportKey]?.label || '');
-    return true;
-  }catch(err){
-    console.error(err);
-    showToast('❌ Send failed: ' + (err.message || 'unknown'));
-    addMessage('sys', 'Send failed: ' + (err.message || 'unknown'), 'System');
-    return false;
-  }
-}
-
-function sendMessage(){
-  const input = document.getElementById('msgInput');
-  const text = input.value.trim();
-  if (!text) return;
-  if (!connected){ showToast('⚠️ Connect first'); return; }
-  transmit(text).then(ok => { if (ok) input.value = ''; });
-}
-
-// ===================== MESSAGE LOG =====================
+// ===================== LIVE LOG =====================
 let messages = [];
 
 function loadMessages(){
-  try{ const raw = Storage.get('smartnote_bt_messages'); messages = raw ? JSON.parse(raw) : []; if(!Array.isArray(messages)) messages=[]; }
+  try{ const raw = Storage.get('netpulse_log'); messages = raw ? JSON.parse(raw) : []; if(!Array.isArray(messages)) messages=[]; }
   catch(e){ messages = []; }
 }
 function saveMessages(){
-  try{ Storage.set('smartnote_bt_messages', JSON.stringify(messages.slice(-200))); }catch(e){}
+  try{ Storage.set('netpulse_log', JSON.stringify(messages.slice(-200))); }catch(e){}
 }
 
-function addMessage(direction, text, source){
-  const entry = {
-    dir: direction,
-    text: String(text ?? ''),
-    source: source || '',
-    ts: Date.now()
-  };
+function logMessage(direction, text, source){
+  const entry = { dir: direction, text: String(text ?? ''), source: source || '', ts: Date.now() };
   messages.push(entry);
   if (messages.length > 200) messages = messages.slice(-200);
   saveMessages();
   renderMessages();
 }
 
+function sendLogNote(){
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+  logMessage('sent', text, 'User');
+  input.value = '';
+}
+
 function renderMessages(){
   const log = document.getElementById('msgLog');
   if (!log) return;
   if (!messages.length){
-    log.innerHTML = '<div class="empty-state"><span class="icon">💬</span><span class="text">No messages</span></div>';
+    log.innerHTML = '<div class="empty-state"><span class="icon">💬</span><span class="text">No log entries</span></div>';
     return;
   }
   log.innerHTML = messages.map(m => {
@@ -750,18 +674,34 @@ function renderMessages(){
 
 // ===================== SHORTCUTS =====================
 document.addEventListener('keydown', function(e){
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveNote(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n'){ e.preventDefault(); newNote(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); autoSaveLabel(); showToast('✅ Saved'); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r'){ e.preventDefault(); runSpeedTest(); }
 });
 
 // ===================== INIT =====================
-loadNotes();
+loadResults();
 loadMessages();
-renderNotesList();
+renderHistoryList();
 renderMessages();
-if (notes.length > 0) openNote(notes[0].id);
-else updateStats();
-onTransportChange();
+if (results.length > 0) openResult(results[0].id);
+else updateStats({});
+onTargetChange();
+
+// Show connection hint if available (informational only).
+try{
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn){
+    const parts = [];
+    if (conn.effectiveType) parts.push('eff ' + conn.effectiveType);
+    if (conn.downlink != null) parts.push('~' + conn.downlink + ' Mbps');
+    if (conn.rtt != null) parts.push('rtt ' + conn.rtt + 'ms');
+    if (parts.length){
+      const b = document.getElementById('featureBanner');
+      b.className = 'banner info';
+      b.textContent = '📡 Network hints: ' + parts.join(' · ');
+    }
+  }
+}catch(_){}
 
 if (!Storage.available()){
   showToast('⚠️ Storage unavailable — session only');
@@ -788,7 +728,7 @@ def main(argv: list[str]) -> int:
         p = out_dir / f
         log.info("Wrote %s (%.1f KB)", p, p.stat().st_size / 1024)
     print("╔══════════════════════════════════════════╗")
-    print("║  📡 SmartNote BT — Messenger            ║")
+    print("║  ⚡ NetPulse — Network Speed Test       ║")
     print("║  📝 www/index.html + manifest + sw.js   ║")
     print("╚══════════════════════════════════════════╝")
     return 0
